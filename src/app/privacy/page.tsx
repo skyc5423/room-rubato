@@ -35,7 +35,7 @@ export default function PrivacyPage() {
     <section className="mt-9 border-t border-[#0042AF]/15 pt-6" aria-labelledby="journal-data">
       <h2 id="journal-data" className="text-xl font-semibold">관찰실 선택과 메모</h2>
       <h3 className="mt-5 font-semibold">어디에 저장되나요?</h3>
-      <p className="mt-3">기본 저장 위치는 이 브라우저입니다. 로그인만으로 업로드하지 않으며, 계정 저장 버튼을 누르면 그때의 기록을 서버에 저장합니다. 자동 동기화가 아니므로 다른 기기에서는 서버 기록을 직접 불러와야 합니다.</p>
+      <p className="mt-3">기본 저장 위치는 이 브라우저입니다. 메신저 안에서 열고 저장했다면, 같은 휴대폰이어도 다른 브라우저에는 이 기록이 안 보일 수 있어요. 로그인만으로 업로드하지 않으며, 계정 저장 버튼을 누르면 그때의 기록을 서버에 저장합니다. 자동 동기화가 아니므로 다른 기기에서는 서버 기록을 직접 불러와야 합니다.</p>
       <h3 className="mt-5 font-semibold">브라우저와 계정 기록 지우기</h3>
       <p className="mt-3">관찰실에서 기록을 지우면 우선 이 브라우저에서 삭제됩니다. 계정에도 저장했다면 서버 기록을 확인한 뒤 삭제된 상태를 다시 저장해야 서버에도 반영돼요. 서버 기록을 불러오기 전에 만들어지는 브라우저 복원 사본은 별도로 지워야 합니다.</p>
       <p className="mt-3">다른 기기에 남은 로컬 사본이나 이미 내보낸 파일은 원격으로 삭제되지 않습니다. 공용 기기에서는 사용 후 해당 사이트의 브라우저 데이터를 정리해 주세요.</p>

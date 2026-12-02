@@ -14,6 +14,7 @@ it('separates survey reset, journals, backups and account deletion without claim
   expect(html).toContain('계정에도 저장했다면');
   expect(html).toContain('오늘의 질문 선택과 추천 반응을 비웁니다');
   expect(html).toContain('로그인만으로 업로드하지 않으며');
+  expect(html).toContain('같은 휴대폰이어도 다른 브라우저에는 이 기록이 안 보일 수 있어요');
   expect(html).toContain('서비스 연구·개선, 모델 학습이나 다른 이용자와의 통계 비교에 사용하지 않습니다');
   expect(html).toContain('mailto:sangmin5423@gmail.com');
   expect(html).toContain('성별·연령대·직군은 새로 입력받지 않습니다');

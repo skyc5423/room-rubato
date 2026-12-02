@@ -360,6 +360,7 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
       </div>
       {reviewOnly&&stage===2&&ready&&<section aria-label="완료 후 다음 활동" className="mt-5 border-t border-[#0042AF]/20 pt-4">
         <h2 ref={completedHeading} tabIndex={-1} className="scroll-mt-4 text-lg font-semibold sm:scroll-mt-28">다음에 해볼 것</h2>
+        {!authUser&&<p className="mt-1 text-sm leading-6 text-[#4F5270]">이 브라우저에 기록을 저장했어요. 나중에 같은 브라우저에서 다시 볼 수 있어요.</p>}
         {nextId?(()=>{const next=tasteLessons.find(item=>item.id===nextId);return next&&<button type="button" className={`${button} mb-2 mt-2 bg-[#0042AF] text-white`} onClick={()=>open(next)}>{next.title} →</button>;})():<button type="button" className={`${button} mb-2 mt-2`} onClick={()=>open(tasteLessons[0])}>첫 활동 다시 보기 →</button>}
         <CopyActivityLink key={lesson.id} target={{lesson:lesson.id}} />
       </section>}
