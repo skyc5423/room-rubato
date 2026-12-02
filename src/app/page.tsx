@@ -855,12 +855,7 @@ export default function HomePage() {
                     <button
                       key={id}
                       type="button"
-                      onClick={() => {
-                        document
-                          .getElementById('room-stage')
-                          ?.scrollIntoView({ behavior: 'smooth' });
-                        setTimeout(() => handleOpenResultNote(id), 420);
-                      }}
+                      onClick={() => handleOpenResultNote(id)}
                       className="w-full text-left rounded-2xl p-3.5 bg-[#FFF9EB] hover:bg-[#FEF1D0] border border-[#0042AF]/25 transition-all flex items-center justify-between gap-4 group"
                     >
                       <div className="flex items-center gap-3.5 min-w-0">
@@ -914,7 +909,7 @@ export default function HomePage() {
                 {bridgedUnplayed.slice(0, 3).map((item) => (
                   <div
                     key={item.domain.id}
-                    className="group rounded-2xl p-4 sm:p-5 bg-[#FFFDF7] border border-dashed border-[#0042AF]/45 hover:border-solid hover:border-[#0042AF] transition-all flex gap-4 items-start"
+                    className="group rounded-2xl p-4 sm:p-5 bg-[#FFFDF7] border border-dashed border-[#0042AF]/45 hover:border-solid hover:border-[#0042AF] transition-all flex flex-col gap-3 items-start sm:flex-row sm:gap-4"
                   >
                     <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-[#0042AF]/25 shrink-0 bg-[#FFF9EB]">
                       <img
@@ -923,13 +918,13 @@ export default function HomePage() {
                         className="w-full h-full object-cover transition-all duration-500"
                       />
                     </div>
-                    <div className="flex-1 min-w-0">
+                    <div className="w-full min-w-0 sm:flex-1">
                       <div className="flex items-center justify-between gap-2 mb-1.5">
-                        <div className="flex items-center gap-2 truncate">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                           <span className="px-2 py-0.5 rounded bg-[#FEF1D0] border border-[#0042AF]/30 text-[11.5px] font-semibold text-[#010D6E]">
                             {item.domain.shortTitle}
                           </span>
-                          <span className="text-[14.5px] font-semibold text-[#010D6E] truncate">
+                          <span className="text-[14.5px] font-semibold text-[#010D6E] break-keep">
                             {item.roomObj.objectName}
                           </span>
                         </div>
@@ -945,16 +940,8 @@ export default function HomePage() {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          document
-                            .getElementById('room-stage')
-                            ?.scrollIntoView({ behavior: 'smooth' });
-                          setTimeout(
-                            () => handleSelectRoomObject(item.domain.id),
-                            420
-                          );
-                        }}
-                        className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#0042AF] hover:text-[#010D6E]"
+                        onClick={() => handleSelectRoomObject(item.domain.id)}
+                        className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-[#0042AF] hover:text-[#010D6E]"
                       >
                         <span>{item.domain.questions.length}문항으로 직접 해보기</span>
                         <span>→</span>

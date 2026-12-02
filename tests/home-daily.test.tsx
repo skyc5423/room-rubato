@@ -181,3 +181,34 @@ it('starts the final save before the room dialog can be closed', () => {
     expect(store.recordQuestionChoice).toHaveBeenCalledTimes(1);
   } finally {act(()=>view?.unmount());vi.useRealTimers();}
 });
+
+it('opens saved and suggested rooms immediately without scrolling the room stage', () => {
+  vi.useFakeTimers();
+  const scrollIntoView = vi.fn();
+  const getElementById = vi.fn(() => ({ scrollIntoView }));
+  vi.stubGlobal('document', { getElementById });
+  const domain = ALL_MASTER_DOMAINS[0];
+  (store.state.completedDomains as any)[domain.id] = {
+    domainId: domain.id, matchedPhenotypeId: domain.phenotypes[0].id,
+    axisScores: {}, completedAt: '2026-12-01',
+  };
+  let view: ReturnType<typeof create> | undefined;
+  try {
+    act(() => { view = create(<Page />); });
+    const report = view!.root.findByProps({ id: 'threads-spread' });
+    const buttons = report.findAllByType('button');
+    const saved = buttons.find(b => b.findAllByType('span').some(s => s.children.includes('결과 보기 →')))!;
+    const suggested = buttons.find(b => b.findAllByType('span').some(s => s.children.some(c => typeof c === 'string' && c.includes('문항으로 직접 해보기'))))!;
+    expect(suggested.props.className).toContain('min-h-11');
+    act(() => saved.props.onClick());
+    expect(JSON.stringify(view!.toJSON())).toContain('내 선택 요약');
+    act(() => suggested.props.onClick());
+    expect(view!.root.findByProps({ 'aria-labelledby': 'room-option-A' })).toBeDefined();
+    expect(scrollIntoView).not.toHaveBeenCalled();
+  } finally {
+    act(() => view?.unmount());
+    store.state.completedDomains = {};
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  }
+});
