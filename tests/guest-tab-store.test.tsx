@@ -23,7 +23,7 @@ function add(idx:number) {
 async function settle(){await act(async()=>{await chain;await Promise.resolve();});}
 function run(idx:number, slug:string) {
  const domain=getDomainBySlug(slug)!;
- act(()=>tabs[idx].recordQuestionChoice({domain,answers:domain.questions.map(q=>({questionId:q.id,chosenOption:'A',responseTimeMs:700}))}));
+ act(()=>{tabs[idx].recordQuestionChoice({domain,answers:domain.questions.map(q=>({questionId:q.id,chosenOption:'A',responseTimeMs:700}))});});
 }
 const persisted=()=>JSON.parse(vals.get(key)??'{}');
 beforeEach(()=>{

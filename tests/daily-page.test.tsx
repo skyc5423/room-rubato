@@ -122,7 +122,7 @@ it('blocks only the immediate repeated pointer in a newly shown result', () => {
     expect(fire(1,156,421)).toEqual([1,1]);
     expect(fire(0,156,421)).toEqual([0,0]);
     expect(fire(1,205,421)).toEqual([0,0]);
-    act(()=>vi.advanceTimersByTime(600));
+    act(()=>{vi.advanceTimersByTime(600);});
     expect(fire(1,156,421)).toEqual([0,0]);
   } finally { act(()=>view?.unmount()); }
 });
