@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { StaticContrastFallback } from '@/components/StaticContrastFallback';
 import { CopyActivityLink } from '@/components/CopyActivityLink';
 
 const url='https://room-rubato.vercel.app/observe/corridor-lines';
@@ -52,7 +53,8 @@ export default function CorridorLinesObservation() {
    <p className="my-3">주변 선의 배치 때문에 두 막대가 다르게 보일 수 있어요. 처음부터 같아 보였어도 괜찮아요. 이 그림은 시력을 검사하지 않아요.</p>
    <p className="pb-4">폰조 착시를 바탕으로 루바토에서 다시 그렸어요. <a className={link} href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7297846/">같은 길이의 선과 방향을 비교한 연구</a></p>
   </details>
-  <Link href="/notes?lesson=contrast" className={`${link} mt-4 text-sm`}>다음 관찰: 배경을 바꾸고 색 비교하기 →</Link>
+  <Link data-requires-js href="/notes?lesson=contrast" className={`${link} mt-4 text-sm`}>다음 관찰: 배경을 바꾸고 색 비교하기 →</Link>
+  <StaticContrastFallback />
   <div className="mt-4"><CopyActivityLink target={{edition:'corridor-lines'}}/></div>
   <Link href="/explore#try-content" className={`${link} mt-4 text-sm`}>다른 관찰 활동 보기</Link>
  </article>;

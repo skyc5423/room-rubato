@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { StaticContrastFallback } from '@/components/StaticContrastFallback';
 import {WaveArtworkImage} from '@/components/WaveArtworkImage';
 import {CopyActivityLink} from '@/components/CopyActivityLink';
 
@@ -32,11 +33,12 @@ export default function TwoWaves() {
       <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">다른 곳도 한 번 보기</summary>
       <p className="pb-4 text-sm leading-6">이번엔 파도 끝의 하얀 포말을 따라가 보세요. 포말이 밝은 하늘에 묻히는 부분과 진한 파랑 위에서 도드라지는 부분을 한 군데씩 찾아보세요.</p>
     </details>
-    <section className="mt-6 max-w-2xl" aria-labelledby="next-wave-activity">
+    <section data-requires-js className="mt-6 max-w-2xl" aria-labelledby="next-wave-activity">
       <h2 id="next-wave-activity" className="text-xl font-semibold">배경만 바꿔 본다면?</h2>
       <p className="mt-2 text-sm leading-6">여기서는 답을 저장하지 않아요. 같은 색을 두 배경에 놓은 도식으로 옮겨, 어디에 눈이 먼저 가는지 직접 확인할 수 있어요.</p>
       <Link href="/notes?lesson=contrast" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">배경색 바꿔 보기 →</Link>
     </section>
+    <StaticContrastFallback />
     <details className="mt-6 border-y border-[#0042AF]/20 text-sm leading-6">
       <summary className="min-h-11 cursor-pointer py-3 font-semibold">작품·이미지 출처</summary>
       <div className="space-y-2 pb-4">
