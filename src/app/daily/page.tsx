@@ -144,6 +144,7 @@ export default function DailyPulsePage() {
                   type="button"
                   onClick={() => handlePhase1Select(optKey)}
                   aria-labelledby={`daily-option-${optKey}`}
+                  aria-describedby={`daily-option-detail-${optKey}`}
                   className="paper-postcard min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-6 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <div>
@@ -153,7 +154,7 @@ export default function DailyPulsePage() {
                     <h3 id={`daily-option-${optKey}`} className="break-words font-editorial text-sm sm:text-[18px] text-[#010D6E] leading-[1.45] mb-1 sm:mb-2">
                       <span className="mr-1 text-xs text-[#0042AF] sm:hidden">{optKey}</span>{choiceLabel(optKey)}
                     </h3>
-                    <p className="break-words text-xs sm:text-sm text-[#010D6E]/75 leading-[1.6]">
+                    <p id={`daily-option-detail-${optKey}`} className="break-words text-xs sm:text-sm text-[#010D6E]/75 leading-[1.6]">
                       {editorial?.[optKey][1] ?? opt.desc}
                     </p>
                   </div>
