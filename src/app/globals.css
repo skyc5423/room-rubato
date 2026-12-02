@@ -1120,9 +1120,8 @@ body {
   line-height: 1.65;
 }
 
-/* Keep editorial faces on the catalog but let the device paint body text
-   without downloading the Wanted Sans subsets first. */
-body:has([data-explore]) {
+/* Keep editorial faces while rendering activity and catalog body text locally. */
+body:has([data-explore], [data-taste-notebook]) {
   font-family: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
 }
 
