@@ -49,6 +49,9 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
   const draftBase = useRef<JournalEntry|null>(null);
   const lessonHeading = useRef<HTMLHeadingElement>(null);
   const notebookHeading = useRef<HTMLHeadingElement>(null);
+  const stageHeading = useRef<HTMLHeadingElement>(null);
+  const completedHeading = useRef<HTMLHeadingElement>(null);
+  const requestedFocus = useRef<{ lessonId: string; target: 'stage' | 'complete' } | null>(null);
   const hadLesson = useRef(false);
   useEffect(()=>{
     if (!isHydrated) return;
@@ -72,7 +75,7 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
       notebookHeading.current?.scrollIntoView?.({block:'start',behavior:'instant'});
       hadLesson.current=false;
     }
-  }, [ready,selected,stage]);
+  }, [ready,selected]);
   // Native history is supported by Next: each lesson/list transition has a reloadable URL.
   function writeLessonUrl(id:string|null,replace=false){
     if(!window.location?.href || !window.history)return;
@@ -156,6 +159,21 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
   const persistedEntry = lesson?currentJournal.entries[lesson.id]:undefined;
   const entry = draftEntry?.lessonId===lesson?.id && draftEntry ? draftEntry : persistedEntry;
   const reviewOnly = !!persistedEntry?.completedAt && draftEntry?.lessonId!==lesson?.id;
+  const moveStage = (next: number) => {
+    if (selected && stage !== next) requestedFocus.current = { lessonId: selected, target: 'stage' };
+    setStage(next);
+  };
+  useEffect(() => {
+    const request = requestedFocus.current;
+    if (!ready || !request) return;
+    if (request.lessonId !== selected) { requestedFocus.current = null; return; }
+    if (request.target === 'complete' && !reviewOnly) return;
+    const target = request.target === 'complete' ? completedHeading.current : stageHeading.current;
+    if (!target) return;
+    requestedFocus.current = null;
+    target.focus({ preventScroll: true });
+    target.scrollIntoView?.({ block: 'start', behavior: 'instant' });
+  }, [ready, selected, stage, reviewOnly]);
   const variationLabel = lesson?.diagram==='perspective'?'B 그림의 소실점 위치':lesson?.diagram==='rhythm'?'B 배열의 간격 변화':lesson?.diagram==='space'?'B 구획의 불투명도':lesson?.diagram==='context'?'B 구성의 어긋남':lesson?.diagram==='contrast'?'두 배경의 명도':lesson?.diagram==='complexity'?'B 도형의 크기':'B 도형의 명암 대비';
   const completed = tasteLessons.filter(n=>currentJournal.entries[n.id]?.completedAt);
   const returnProgress = notebookReturn(currentJournal);
@@ -254,20 +272,31 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
       <button type="button" className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4" onClick={()=>{if(draftEntry&&!window.confirm('저장하지 않은 수정을 버리고 목록으로 갈까요? 기존 기록은 유지돼요.'))return;if(!discardDraft())return;setSelected(null);writeLessonUrl(null);}}>← 목록으로</button>
       <p className="text-xs leading-5 text-[#4F5270]">{lesson.category} · 약 {lesson.minutes}분</p><h1 id="lesson-heading" ref={lessonHeading} tabIndex={-1} className="mt-1 text-2xl font-semibold leading-tight sm:text-3xl focus:outline-none">{lesson.title}</h1>
       {reviewOnly&&<aside className="mt-4 rounded-xl bg-[#edf2ee] p-4 text-sm leading-6"><p>완료한 기록을 다시 보고 있어요. 선택과 메모는 그대로 유지됩니다. 도식은 자유롭게 움직여 비교할 수 있어요.</p><details className="mt-2"><summary className="min-h-11 cursor-pointer py-2 underline underline-offset-4">저장된 질문과 설정 보기</summary><dl className="mt-2 space-y-2"><dt className="font-semibold">첫 질문: {lesson.prompt}</dt><dd>{choices.find(c=>c.value===persistedEntry?.before)?.label||'미선택'}{persistedEntry?.beforeSetting!==undefined?` · 도식 설정 ${persistedEntry.beforeSetting}`:''}</dd><dt className="font-semibold">다시 본 질문: {lesson.reflection}</dt><dd>{choices.find(c=>c.value===persistedEntry?.after)?.label||'미선택'}{persistedEntry?.afterSetting!==undefined?` · 도식 설정 ${persistedEntry.afterSetting}`:''}</dd></dl><p className="mt-2 text-xs">질문이나 설정도 달라졌다면 선택의 차이가 학습만으로 생겼다고 볼 수는 없어요.</p></details><button className={`${button} mt-3`} onClick={()=>{if(pendingRecovery){setDraftStorageError('먼저 남아 있는 임시 수정을 이어가거나 버려주세요.');return;}draftBase.current={...persistedEntry!};setDraftOwner(owner);setDraftEntry({...persistedEntry!});}}>현재 기록 편집하기</button></aside>}{draftEntry&&<aside className="mt-4 rounded-xl bg-amber-50 p-4 text-sm leading-6"><p>수정 중이에요. 아래에서 저장하기 전까지 기존 기록은 유지돼요. 임시 수정은 이 탭에만 보관하며 서버로 보내지 않아요. 새로고침하거나 다른 페이지에서 돌아오면 이어갈 수 있지만, 탭을 닫으면 사라질 수 있어요. 보관 오류가 표시되면 이동 전에 메모를 복사해 주세요. 저장하면 기존 기록을 교체합니다.</p><button className={`${button} mt-3`} onClick={()=>{if(!discardDraft())return;setStage(2);setVariation(persistedEntry?.afterSetting??persistedEntry?.beforeSetting??60);setNotice('수정을 취소했어요. 기존 기록을 유지합니다.');}}>수정 취소 · 기존 기록 보기</button></aside>}
-      {stage>0&&<button className={`${button} mt-4`} onClick={()=>{setStage(0);setNotice('');}}>첫 관찰 다시 보기</button>}
+      {stage>0&&<button className={`${button} mt-4`} onClick={()=>{moveStage(0);setNotice('');}}>첫 관찰 다시 보기</button>}
       <ol className="my-3 grid grid-cols-3 gap-2" aria-label="탐색 단계">{stages.map((s,i)=><li key={s} className={`border-b-2 pb-1.5 text-sm ${stage===i?'border-[#0042AF] font-semibold':'border-[#0042AF]/20 text-[#4F5270]'}`} aria-current={stage===i?'step':undefined}>{i+1}. {lesson.diagram==='syncopation'&&i!==1?(i===0?'먼저 듣기':'다시 듣기'):s}</li>)}</ol>
-      {stage!==1&&<h2 className="mb-2 text-lg font-semibold leading-7">{stage===0?lesson.prompt:lesson.reflection}</h2>}
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
-        <div><TasteStudyDiagram kind={lesson.diagram} variation={variation} labels={[lesson.a,lesson.b]} neutralBackground={neutralBackground}/>{lesson.diagram==='syncopation'?<RhythmListening key={lesson.id}/>:<label className="mt-3 block text-sm font-semibold">{lesson.diagram==='perspective'?'B 그림의 소실점 위치':lesson.diagram==='rhythm'?'B 배열의 간격 변화':lesson.diagram==='space'?'B 구획의 불투명도':lesson.diagram==='context'?'B 구성의 어긋남':lesson.diagram==='contrast'?'두 배경의 명도':lesson.diagram==='complexity'?'B 도형의 크기':'B 도형의 명암 대비'}<input aria-label={variationLabel} aria-valuetext={`${variation} / 100 · 설명용 도식 설정, 점수 아님`} type="range" disabled={!ready||neutralBackground} min="0" max="100" value={variation} onChange={e=>setVariation(Number(e.target.value))} className="mt-1 min-h-11 w-full accent-[#0042AF]"/></label>}{lesson.diagram==='syncopation'?<p className="mt-3 text-xs leading-5 text-[#010D6E]/65">{RHYTHM_GRID_EXPLANATION} 소리를 듣기 어려우면 ‘소리 없이 위치 읽기’를 펼쳐보세요.</p>:<><details className="mt-1 border-t border-[#0042AF]/15"><summary className="min-h-11 cursor-pointer py-3 text-sm text-[#4F5270]">도식 설정과 초기화</summary><div className="pb-3"><p className="text-xs leading-5 text-[#010D6E]/65">직접 만든 설명용 도식입니다. 선택한 순간의 도식 설정을 기록에 함께 남겨요. 같은 조건으로 비교하려면 처음 설정으로 되돌려 보세요.</p><button className={`${button} mt-3`} disabled={!ready||neutralBackground} onClick={()=>setVariation(60)}>도식 기본 설정으로</button>{entry?.beforeSetting!==undefined&&<button className={`${button} mt-3 ml-2`} disabled={!ready||neutralBackground} onClick={()=>setVariation(entry.beforeSetting!)}>첫 선택 당시 설정으로 ({entry.beforeSetting})</button>}</div></details></>}
+      {stage!==1&&<h2 ref={stageHeading} tabIndex={-1} className="mb-2 scroll-mt-4 text-lg font-semibold leading-7 sm:scroll-mt-28">{stage===0?lesson.prompt:lesson.reflection}</h2>}
+      {stage===1&&<section className="mb-4 max-w-3xl" aria-labelledby="notebook-clue-heading">
+        <h2 id="notebook-clue-heading" ref={stageHeading} tabIndex={-1} className="scroll-mt-4 text-lg font-semibold leading-7 sm:scroll-mt-28">관찰할 단서</h2>
+        <p className="mt-2 leading-6">{lesson.lookFor[0]}</p>
+        <button className={`${button} mt-3 bg-[#010D6E] text-white`} onClick={()=>moveStage(2)}>이제 다시 보고 기록하기 →</button>
+        <details className="mt-2 border-y border-[#0042AF]/15 py-1">
+          <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold underline underline-offset-4">설명 더 읽기</summary>
+          <p className="text-sm font-semibold text-[#0042AF]">{lesson.term}</p>
+          {lesson.explanation.map(p=><p key={p} className="mt-4 leading-7">{p}</p>)}
+          <ul className="mt-4 list-disc space-y-2 pl-5 leading-7">{lesson.lookFor.slice(1).map(p=><li key={p}>{p}</li>)}</ul>
+          <p className="mt-4 pb-3 text-xs leading-6 text-[#010D6E]/75">{lesson.distinction}</p>
+        </details>
+      </section>}
+      <div className={stage===1?'max-w-3xl':"grid gap-4 lg:grid-cols-[1.1fr_1fr]"}>
+        <div><TasteStudyDiagram kind={lesson.diagram} variation={variation} labels={[lesson.a,lesson.b]} neutralBackground={neutralBackground}/>{lesson.diagram==='syncopation'?<RhythmListening key={lesson.id}/>:<label className="mt-3 block text-sm font-semibold">{lesson.diagram==='perspective'?'B 그림의 소실점 위치':lesson.diagram==='rhythm'?'B 배열의 간격 변화':lesson.diagram==='space'?'B 구획의 불투명도':lesson.diagram==='context'?'B 구성의 어긋남':lesson.diagram==='contrast'?'두 배경의 명도':lesson.diagram==='complexity'?'B 도형의 크기':'B 도형의 명암 대비'}<input aria-label={variationLabel} aria-valuetext={`${variation} / 100 · 설명용 도식 설정, 점수 아님`} type="range" disabled={!ready||neutralBackground} min="0" max="100" value={variation} onChange={e=>setVariation(Number(e.target.value))} className="mt-1 min-h-11 w-full accent-[#0042AF]"/></label>}{lesson.diagram==='syncopation'?<p className="mt-3 text-xs leading-5 text-[#010D6E]/65">{RHYTHM_GRID_EXPLANATION} 소리를 듣기 어려우면 ‘소리 없이 위치 비교하기’를 펼쳐보세요.</p>:<><details className="mt-1 border-t border-[#0042AF]/15"><summary className="min-h-11 cursor-pointer py-3 text-sm text-[#4F5270]">도식 설정과 초기화</summary><div className="pb-3"><p className="text-xs leading-5 text-[#010D6E]/65">직접 만든 설명용 도식입니다. 선택한 순간의 도식 설정을 기록에 함께 남겨요. 같은 조건으로 비교하려면 처음 설정으로 되돌려 보세요.</p><button className={`${button} mt-3`} disabled={!ready||neutralBackground} onClick={()=>setVariation(60)}>도식 기본 설정으로</button>{entry?.beforeSetting!==undefined&&<button className={`${button} mt-3 ml-2`} disabled={!ready||neutralBackground} onClick={()=>setVariation(entry.beforeSetting!)}>첫 선택 당시 설정으로 ({entry.beforeSetting})</button>}</div></details></>}
           {lesson.diagram==='contrast'&&<div className="mt-4 rounded-xl border border-[#0042AF]/20 bg-white p-4"><h3 className="font-semibold">같은 색인지 직접 확인하기</h3><p className="mt-2 text-base leading-7">가운데 사각형은 그대로 두고 두 배경만 같은 회색으로 가려보세요. 다시 원래 배경을 보았을 때의 인상과 비교해 보세요.</p><button className={`${button} mt-3`} disabled={!ready} aria-pressed={neutralBackground} onClick={()=>setNeutralBackground(!neutralBackground)}>{neutralBackground?'원래 배경으로 돌아가기':'두 배경을 같은 회색으로 가리기'}</button><p className="mt-3 text-xs leading-6" role="status">{neutralBackground?'확인 보기: 두 배경이 같습니다. 원래 배경으로 돌아가면 설정과 선택을 바꿀 수 있어요.':'두 사각형의 색 값은 모두 #7e948c입니다. 화면·주변 조명·색각에 따라 다르게 보일 수 있어요.'}</p><p className="mt-2 text-xs leading-5">이 확인 동작은 저장되지 않아요. <a className="underline" href="https://www.exploratorium.edu/snacks/color-contrast" target="_blank" rel="noopener noreferrer">색과 주변 맥락에 관한 Exploratorium 설명 ↗</a>. 원리를 참고한 자체 도식이며 기관의 활동지·이미지를 복제하지 않았어요.</p></div>}
         </div>
-        <div>{stage===0&&<><p className="mt-3 text-base leading-7">{lesson.diagram==='syncopation'?'A와 B를 차례로 들어보세요. 소리를 듣기 어렵다면 도식으로 비교할 수 있어요.':'슬라이더로 그림을 바꿔보세요.'} 고르기 어렵다면 ‘둘 다’나 ‘아직 모르겠어요’를 선택해도 돼요.</p>{pick('before')}<button disabled={!entry?.before} className={`${button} mt-6 w-full bg-[#010D6E] text-white disabled:opacity-40`} onClick={()=>setStage(1)}>선택했어요 · 관찰할 단서 읽기 →</button></>}
-        {stage===1&&<><p className="text-sm font-semibold text-[#0042AF]">{lesson.term}</p>{lesson.explanation.map(p=><p key={p} className="mt-4 leading-7">{p}</p>)}<div className="mt-5 rounded-xl bg-[#F2EFE7] p-4"><h3 className="font-semibold">이것부터 찾아보세요</h3><ul className="mt-2 list-disc space-y-2 pl-5 text-base leading-7">{lesson.lookFor.map(p=><li key={p}>{p}</li>)}</ul></div><p className="mt-4 text-xs leading-6 text-[#010D6E]/70">{lesson.distinction}</p><button className={`${button} mt-5 w-full bg-[#010D6E] text-white`} onClick={()=>setStage(2)}>이제 다시 보고 기록하기 →</button></>}
-        {stage===2&&<>{pick('after')}{entry?.before&&entry?.after&&<p className="mt-4 rounded-xl bg-[#edf2ee] p-4 text-sm leading-6">{entry.before===entry.after?'같은 답을 골랐어요. 처음과 같은 이유인지, 다른 이유가 생겼는지 생각해 보세요.':'두 번의 답이 달라졌어요. 설명, 질문, 도식 설정 중 무엇이 달라졌는지 기록해 보세요. 성향이 바뀌었다는 뜻은 아닙니다.'}</p>}<label className="mt-5 block text-sm font-semibold" htmlFor="observation-memo">어디에 눈이 갔나요? <span className="font-normal">(선택)</span></label><textarea id="observation-memo" readOnly={reviewOnly} aria-readonly={reviewOnly} maxLength={1500} value={entry?.memo||''} onChange={e=>save(lesson.id,{memo:e.target.value})} placeholder="예: 막대보다 사이의 빈틈이 먼저 보였다. 방에 놓는다면 일정한 간격이 좋다." className="mt-2 min-h-28 w-full rounded-xl border border-[#0042AF]/65 bg-white p-3 text-sm leading-6 placeholder:text-[#010D6E]/70"/><button disabled={!entry?.after||reviewOnly||neutralBackground} className={`${button} mt-4 w-full bg-[#010D6E] text-white disabled:opacity-40`} onClick={()=>{if(!save(lesson.id,{...(draftEntry||{}),completedAt:persistedEntry?.completedAt||new Date().toISOString()},true))return;if(draftEntry)clearTabDraft();setDraftEntry(null);draftBase.current=null;setNotice('탐색 기록을 남겼어요. 아래에서 이어볼 단서를 골라보세요.');}}>{draftEntry?'수정한 기록 저장하기':'이번 탐색 마치기'}</button><p className="mt-3 text-sm" role="status">{notice}</p></>}
+        <div>{stage===0&&<><p className="mt-3 text-base leading-7">{lesson.diagram==='syncopation'?'A와 B를 차례로 들어보세요. 소리를 듣기 어렵다면 도식으로 비교할 수 있어요.':'슬라이더로 그림을 바꿔보세요.'} 고르기 어렵다면 ‘둘 다’나 ‘아직 모르겠어요’를 선택해도 돼요.</p>{pick('before')}<button disabled={!entry?.before} className={`${button} mt-6 w-full bg-[#010D6E] text-white disabled:opacity-40`} onClick={()=>moveStage(1)}>선택했어요 · 관찰할 단서 읽기 →</button></>}
+        {stage===2&&<>{pick('after')}<button disabled={!entry?.after||reviewOnly||neutralBackground} className={`${button} mt-4 w-full bg-[#010D6E] text-white disabled:opacity-40`} onClick={()=>{if(!save(lesson.id,{...(draftEntry||{}),completedAt:persistedEntry?.completedAt||new Date().toISOString()},true))return;if(draftEntry)clearTabDraft();setDraftEntry(null);draftBase.current=null;requestedFocus.current={lessonId:lesson.id,target:'complete'};setNotice('탐색 기록을 남겼어요. 아래에서 이어볼 단서를 골라보세요.');}}>{draftEntry?'수정한 기록 저장하기':'이번 탐색 마치기'}</button>{entry?.before&&entry?.after&&<p className="mt-4 rounded-xl bg-[#edf2ee] p-4 text-sm leading-6">{entry.before===entry.after?'같은 답을 골랐어요. 처음과 같은 이유인지, 다른 이유가 생겼는지 생각해 보세요.':'두 번의 답이 달라졌어요. 설명, 질문, 도식 설정 중 무엇이 달라졌는지 기록해 보세요. 성향이 바뀌었다는 뜻은 아닙니다.'}</p>}<details open={draftEntry||entry?.memo?true:undefined} className="mt-3"><summary className="min-h-11 cursor-pointer py-3 text-sm underline underline-offset-4">메모 추가 (선택)</summary><label className="block text-sm font-semibold" htmlFor="observation-memo">어디에 눈이 갔나요?</label><textarea id="observation-memo" readOnly={reviewOnly} aria-readonly={reviewOnly} maxLength={1500} value={entry?.memo||''} onChange={e=>save(lesson.id,{memo:e.target.value})} placeholder="예: 어느 쪽의 경계가 먼저 보였는지 적어 보세요." className="mt-2 min-h-28 w-full rounded-xl border border-[#0042AF]/65 bg-white p-3 text-sm leading-6 placeholder:text-[#010D6E]/70"/></details><p className="mt-3 text-sm" role="status">{notice}</p></>}
         </div>
       </div>
       {reviewOnly&&stage===2&&ready&&<section aria-label="완료 후 다음 활동" className="mt-5 border-t border-[#0042AF]/20 pt-4">
-        <h2 className="text-lg font-semibold">다음에 해볼 것</h2>
+        <h2 ref={completedHeading} tabIndex={-1} className="scroll-mt-4 text-lg font-semibold sm:scroll-mt-28">다음에 해볼 것</h2>
         {nextId?(()=>{const next=tasteLessons.find(item=>item.id===nextId);return next&&<button type="button" className={`${button} mb-2 mt-2 bg-[#0042AF] text-white`} onClick={()=>open(next)}>{next.title} →</button>;})():<button type="button" className={`${button} mb-2 mt-2`} onClick={()=>open(tasteLessons[0])}>첫 활동 다시 보기 →</button>}
         <CopyActivityLink key={lesson.id} target={{lesson:lesson.id}} />
       </section>}

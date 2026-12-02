@@ -25,8 +25,12 @@ describe('taste notebook',()=>{
     act(()=>button(view!,'아직 모르겠어요').props.onClick());
     act(()=>button(view!,'선택했어요').props.onClick());
     expect(JSON.stringify(view!.toJSON())).toContain('키아로스쿠로');
+    expect(view!.root.findAllByType('h2').some(h=>h.children.includes('관찰할 단서'))).toBe(true);
+    expect(view!.root.findAllByType('summary').find(h=>h.children.includes('설명 더 읽기'))?.parent?.props.open).toBeUndefined();
     act(()=>button(view!,'이제 다시 보고').props.onClick());
     act(()=>button(view!,'B 쪽').props.onClick());
+    expect(button(view!,'이번 탐색 마치기').props.disabled).toBeFalsy();
+    expect(view!.root.findAllByType('summary').find(h=>h.children.includes('메모 추가 (선택)'))?.parent?.props.open).toBeUndefined();
     act(()=>view!.root.findByType('textarea').props.onChange({target:{value:'빛이 더 입체적으로 보였다.'}}));
     act(()=>button(view!,'이번 탐색 마치기').props.onClick());
     const entry=parseJournal(storage.get(journalKey('guest'))!).entries.light;
