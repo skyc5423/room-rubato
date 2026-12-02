@@ -133,8 +133,14 @@ export default function DailyPulsePage() {
     }
   }, [phase, questionIdx, today]);
 
+  const pageTitle = <h1 className="font-editorial text-[28px] sm:text-[34px] text-[#010D6E]">오늘의 질문</h1>;
   if (!isHydrated) {
-    return <div className="px-6 pt-6 sm:pt-28" role="status">응답을 불러오고 있어요.</div>;
+    return <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
+      {pageTitle}
+      <p role="status" className="text-sm leading-6">질문을 준비하고 있어요.</p>
+      <noscript>이 체험은 자바스크립트를 켜면 이용할 수 있어요.</noscript>
+      <Link href="/explore" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">콘텐츠 둘러보기</Link>
+    </div>;
   }
 
 
@@ -198,7 +204,7 @@ export default function DailyPulsePage() {
 
   return (
     <div onClickCapture={preventRepeatedPointer} className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
-      <h1 className="font-editorial text-[28px] sm:text-[34px] text-[#010D6E]">오늘의 질문</h1>
+      {pageTitle}
       <section id="daily-exercise" className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
         <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
           가상 질문 · {pulse.dayLabel.replace('오늘의 질문 · ', '')}

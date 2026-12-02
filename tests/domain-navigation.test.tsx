@@ -20,7 +20,9 @@ it('does not write synthetic data or skip questions from query parameters', () =
 it('waits for hydration before displaying answer controls', () => {
  store.isHydrated = false;
  let view: any; act(() => {view=create(<Page/>);});
- expect(JSON.stringify(view.toJSON())).toContain('저장된 응답을 불러오는 중입니다.');
+ expect(view.root.findByType('h1').children.join('')).toBe('패션 취향 찾기');
+ expect(view.root.findByProps({role:'status'}).children.join('')).toBe('저장된 선택을 확인하고 있어요.');
+ expect(view.root.findByType('a').props.href).toBe('/#room-stage');
  expect(view.root.findAllByType('button')).toHaveLength(0);
  act(() => view.unmount());
 });

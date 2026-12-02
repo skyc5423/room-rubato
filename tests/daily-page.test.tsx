@@ -31,6 +31,8 @@ it('does not offer answer controls until hydration completes', () => {
   store.isHydrated = false;
   let view: any;
   act(() => { view = create(<Page />); });
+  expect(view.root.findByType('h1').children.join('')).toBe('오늘의 질문');
+  expect(view.root.findByProps({role:'status'}).children.join('')).toBe('질문을 준비하고 있어요.');
   expect(view.root.findAllByType('button')).toHaveLength(0);
   act(() => view.unmount());
 });

@@ -40,7 +40,7 @@ export function RhythmListening() {
   }
   const diagramX = (step: number) => 64 + step * 20;
   return <div className="mt-4 rounded-xl border border-[#0042AF]/20 bg-white p-4">
-    <h3 className="font-semibold">박과 패턴을 나눠 듣기</h3>
+    <h2 className="font-semibold">박과 패턴을 나눠 듣기</h2>
     <p className="mt-2 text-sm leading-6">볼륨을 낮추고 A와 B를 약 5초씩 들어 보세요. 낮은 소리는 기준 박이에요.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" onClick={()=>void play('pulse')} className="min-h-11 rounded-xl border border-[#0042AF]/30 px-4 text-sm" aria-pressed={playing==='pulse'}>기준 박만 듣기</button>

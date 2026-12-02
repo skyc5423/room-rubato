@@ -73,7 +73,16 @@ export default function DomainDetailPage() {
   }
 
   if (!isHydrated) {
-    return <div role="status" className="max-w-[760px] mx-auto px-6 pt-6 sm:pt-32 pb-24">저장된 응답을 불러오는 중입니다.</div>;
+    return <div className="max-w-[980px] mx-auto px-4 pt-6 sm:pt-28 pb-20 sm:px-6">
+      <div className="mb-3 sm:mb-6">
+        <Link href="/#room-stage" className="inline-flex min-h-11 items-center text-sm text-[#0042AF] underline underline-offset-4">← 방으로 돌아가기</Link>
+      </div>
+      <div className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-6 md:p-9">
+        <h1 className="font-editorial text-[20px] text-[#010D6E] sm:text-[23px]">{domain.shortTitle} 취향 찾기</h1>
+        <p role="status" className="mt-1 text-sm leading-6">저장된 선택을 확인하고 있어요.</p>
+        <noscript>이 체험은 자바스크립트를 켜면 이용할 수 있어요.</noscript>
+      </div>
+    </div>;
   }
 
   const existingCompletion = state.completedDomains[domain.id];
