@@ -121,21 +121,21 @@ export default function DailyPulsePage() {
     phase1Choice && phase2Choice && phase1Choice !== phase2Choice;
 
   return (
-    <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-5">
+    <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
       <h1 className="font-editorial text-[28px] sm:text-[34px] text-[#010D6E]">오늘의 질문</h1>
-      <section className="paper-sheet rounded-3xl p-5 sm:p-7 md:p-10" aria-labelledby="daily-question">
+      <section className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
         <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
           가상 질문 · {pulse.dayLabel.replace('오늘의 질문 · ', '')}
         </p>
         <h2 id="daily-question" ref={phase === 'phase1' ? stepHeading : undefined} tabIndex={phase === 'phase1' ? -1 : undefined}
-          className="font-editorial text-[22px] md:text-[26px] text-[#010D6E] leading-[1.42] mb-5">
+          className="font-editorial text-[22px] md:text-[26px] text-[#010D6E] leading-[1.42] mb-3 sm:mb-5">
           {editorial?.question ?? pulse.questionText}
         </h2>
 
         {phase === 'phase1' && (
           <div>
-            <p className="mb-4 text-sm text-[#010D6E]/80">하나를 고르고, 상황이 바뀌면 한 번 더 골라보세요.</p>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+            <p className="mb-2 text-sm text-[#010D6E]/80 sm:mb-4">하나를 고르고, 상황이 바뀌면 한 번 더 골라보세요.</p>
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-4 items-stretch">
             {(['A', 'B'] as const).map((optKey) => {
               const opt = optKey === 'A' ? pulse.optionA : pulse.optionB;
               return (
@@ -143,23 +143,21 @@ export default function DailyPulsePage() {
                   key={optKey}
                   type="button"
                   onClick={() => handlePhase1Select(optKey)}
-                  className="paper-postcard text-left rounded-2xl p-6 flex flex-col justify-between group"
+                  aria-labelledby={`daily-option-${optKey}`}
+                  className="paper-postcard min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-6 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                 >
                   <div>
-                    <SpecimenPlate
-                      variant={optKey}
-                      domainId={pulse.domainId}
-                      questionId={pulse.id}
-                      visualTone={opt.label}
-                    />
-                    <h3 className="font-editorial text-[18px] text-[#010D6E] leading-[1.45] mb-2">
-                      {choiceLabel(optKey)}
+                    <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-28 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
+                      <SpecimenPlate variant={optKey} domainId={pulse.domainId} questionId={pulse.id} visualTone={opt.label} />
+                    </div>
+                    <h3 id={`daily-option-${optKey}`} className="break-words font-editorial text-sm sm:text-[18px] text-[#010D6E] leading-[1.45] mb-1 sm:mb-2">
+                      <span className="mr-1 text-xs text-[#0042AF] sm:hidden">{optKey}</span>{choiceLabel(optKey)}
                     </h3>
-                    <p className="text-[14px] text-[#010D6E]/75 leading-[1.6]">
+                    <p className="break-words text-xs sm:text-sm text-[#010D6E]/75 leading-[1.6]">
                       {editorial?.[optKey][1] ?? opt.desc}
                     </p>
                   </div>
-                  <div className="mt-5 pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-[13px] text-[#0042AF]">
+                  <div className="mt-2 sm:mt-5 pt-2 sm:pt-3 border-t border-[#0042AF]/15 flex items-center justify-between gap-1 text-xs text-[#0042AF]">
                     <span>이 답변 선택하기</span>
                     <span>→</span>
                   </div>

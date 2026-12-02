@@ -66,6 +66,11 @@ export function RoomCanvas({
 
   const completedIds = Object.keys(completedDomains).map(Number);
   const allCompleted = completedIds.length >= 12;
+  const shouldRevealColor = completedIds.length > 0 || hoveredDomainId !== null || newlyBloomedDomainId !== null;
+  const [colorWasRequested, setColorWasRequested] = useState(false);
+  useEffect(() => {
+    if (shouldRevealColor) setColorWasRequested(true);
+  }, [shouldRevealColor]);
 
   const activeObj =
     activeDomainId !== null
@@ -214,14 +219,14 @@ export function RoomCanvas({
           {/* ============================================================
               LAYER 1: WATERCOLOR PAINTED ROOM REVEALED BY MASK (room-colored.jpg)
              ============================================================ */}
-          <image
+          {(shouldRevealColor || colorWasRequested) && <image
             href="/artwork/room-colored.jpg"
             x="0"
             y="0"
             width="1376"
             height="768"
             mask="url(#room-watercolor-mask)"
-          />
+          />}
 
           {/* ============================================================
               LAYER 2: AMBIENT SUNLIGHT, STEAM, & RESONANCE THREADS
