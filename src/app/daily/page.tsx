@@ -83,6 +83,7 @@ export default function DailyPulsePage() {
   const pulse = DAILY_PULSE_QUESTIONS[questionIdx];
   const editorial = copy[pulse.id];
   const moveFocus = useRef(false);
+  const lastChoicePointer = useRef<{x:number; y:number; at:number} | null>(null);
   const stepHeading = useRef<HTMLHeadingElement>(null);
   const questionPicker = useRef<HTMLDetailsElement>(null);
   const choiceLabel = (letter: 'A' | 'B') =>
@@ -113,6 +114,7 @@ export default function DailyPulsePage() {
   useEffect(() => {
     setDraftDay(today);
     setPhase('phase1');
+    lastChoicePointer.current = null;
     setPhase1Choice(null);
     setPhase2Choice(null);
     startRef.current = Date.now();
@@ -148,9 +150,10 @@ export default function DailyPulsePage() {
     setPhase('phase2');
   };
 
-  const handlePhase2Select = (finalChoice: 'A' | 'B') => {
+  const handlePhase2Select = (finalChoice: 'A' | 'B', event: React.MouseEvent<HTMLButtonElement>) => {
     const answeredAt = Date.now();
     if (!keepCurrentDay(answeredAt) || !phase1Choice || saved) return;
+    if (event?.detail > 0) lastChoicePointer.current = {x:event.clientX,y:event.clientY,at:performance.now()};
     moveFocus.current = true;
     setPhase2Choice(finalChoice);
     recordDailyPulseShift({
@@ -161,6 +164,16 @@ export default function DailyPulsePage() {
       answeredAt,
     });
     setPhase('done');
+  };
+
+  const preventRepeatedPointer = (event: React.MouseEvent<HTMLDivElement>) => {
+    const last = lastChoicePointer.current;
+    // A second tap can otherwise land on a different control in the newly rendered result.
+    // Do not delay a new action elsewhere or intercept keyboard activation.
+    if (phase !== 'done' || !last || event.detail === 0 || performance.now() - last.at > 500) return;
+    if (Math.hypot(event.clientX-last.x,event.clientY-last.y)>24) return;
+    event.preventDefault();
+    event.stopPropagation();
   };
 
   const handleSwitchQuestion = (idx: number) => {
@@ -178,7 +191,7 @@ export default function DailyPulsePage() {
     phase1Choice && phase2Choice && phase1Choice !== phase2Choice;
 
   return (
-    <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
+    <div onClickCapture={preventRepeatedPointer} className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
       <h1 className="font-editorial text-[28px] sm:text-[34px] text-[#010D6E]">오늘의 질문</h1>
       <section id="daily-exercise" className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
         <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
@@ -238,11 +251,11 @@ export default function DailyPulsePage() {
               <div><dt className="inline font-semibold">다른 답: </dt><dd className="inline">{choiceLabel(phase1Choice === 'A' ? 'B' : 'A')}</dd></div>
             </dl>
             <div className="flex flex-col sm:flex-row gap-3">
-              <button type="button" onClick={() => handlePhase2Select(phase1Choice)}
+              <button type="button" onClick={event => handlePhase2Select(phase1Choice,event)}
                 className="btn-cream min-h-11 px-5 py-3 text-[14px] justify-center">
                 처음 선택 유지하기
               </button>
-              <button type="button" onClick={() => handlePhase2Select(phase1Choice === 'A' ? 'B' : 'A')}
+              <button type="button" onClick={event => handlePhase2Select(phase1Choice === 'A' ? 'B' : 'A',event)}
                 className="btn-cream min-h-11 px-5 py-3 text-[14px] justify-center">
                 다른 답으로 바꾸기
               </button>

@@ -103,3 +103,24 @@ it('ignores a stale submit that arrives after midnight even before the interval 
     expect(JSON.stringify(view.toJSON())).toContain('두 영화 중 무엇을');
   } finally { act(()=>view?.unmount()); }
 });
+
+it('blocks only the immediate repeated pointer in a newly shown result', () => {
+  let view:any;
+  try {
+    act(()=>{view=create(<Page/>);});
+    act(()=>view.root.findByProps({'aria-labelledby':'daily-option-A'}).props.onClick());
+    const keep=view.root.findAllByType('button').find((b:any)=>b.children.join('').includes('처음 선택 유지'));
+    act(()=>keep.props.onClick({detail:1,clientX:156,clientY:420}));
+    const capture=view.root.findAllByType('div').find((node:any)=>node.props.onClickCapture).props.onClickCapture;
+    const fire=(detail:number,clientX:number,clientY:number)=>{
+      const preventDefault=vi.fn(),stopPropagation=vi.fn();
+      capture({detail,clientX,clientY,preventDefault,stopPropagation});
+      return [preventDefault.mock.calls.length,stopPropagation.mock.calls.length];
+    };
+    expect(fire(1,156,421)).toEqual([1,1]);
+    expect(fire(0,156,421)).toEqual([0,0]);
+    expect(fire(1,205,421)).toEqual([0,0]);
+    act(()=>vi.advanceTimersByTime(600));
+    expect(fire(1,156,421)).toEqual([0,0]);
+  } finally { act(()=>view?.unmount()); }
+});
