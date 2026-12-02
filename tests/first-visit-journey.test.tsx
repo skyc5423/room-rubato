@@ -20,7 +20,7 @@ it('offers one named first activity before the full catalogue without claiming c
 it.each([[Fibre,'contrast'],[Flavor,'context']] as const)('links unsaved reading to a real optional guest activity', (Page,id)=>{
  const html=renderToStaticMarkup(<Page/>);expect(tasteLessons.some(l=>l.id===id)).toBe(true);
  expect(html).toContain(`href="/notes?lesson=${id}"`);expect(html).toContain('aria-labelledby="next-activity-title"');
- expect(html).toContain('지금 읽은 내용은 완료 기록으로 저장되지 않으며');expect(html).toContain('로그인 없이');
+ expect(html).toContain('이 글은 기록에 남지 않아요.');expect(html).toContain('다음 활동의 선택과 메모는 기본적으로 이 브라우저에 저장돼요.');
  expect(html.match(/id="next-activity-title"/g)).toHaveLength(1);
 });
 it('uses native accessible links and responsive sizing, with no new state, storage, auth or tracking',()=>{
