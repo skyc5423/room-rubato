@@ -1,9 +1,10 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import {storedSeconds} from '@/lib/result-display';
 import { koreanDay, rotatingDailyIndex } from '@/lib/daily-date';
+import { recentDailyChoices } from '@/lib/daily-history';
 import { ALL_MASTER_DOMAINS, DAILY_PULSE_QUESTIONS } from '@/lib/domains-index';
 import { usePersonaStore } from '@/lib/persona-store';
 import { SpecimenPlate } from '@/components/SpecimenPlate';
@@ -68,9 +69,13 @@ const copy: Record<string, { question: string; A: [string, string]; B: [string, 
   },
 };
 
+const dailyQuestionsById = new Map(DAILY_PULSE_QUESTIONS.map(question => [question.id, question]));
+const knownDailyIds = new Set(dailyQuestionsById.keys());
+
 export default function DailyPulsePage() {
   const { state, isHydrated, currentUserId, authUser, recordDailyPulseShift } = usePersonaStore();
   const [today, setToday] = useState(() => koreanDay(Date.now()));
+  const earlierChoices = useMemo(() => recentDailyChoices(state.dailyShiftLog,today,knownDailyIds), [state.dailyShiftLog,today]);
   const [chosenQuestion, setChosenQuestion] = useState<{day:string; index:number}|null>(null);
   const questionIdx = chosenQuestion?.day === today ? chosenQuestion.index : rotatingDailyIndex(today, DAILY_PULSE_QUESTIONS.length);
   const [draftDay, setDraftDay] = useState(today);
@@ -312,6 +317,22 @@ export default function DailyPulsePage() {
           ))}
         </div>
       </details>
+      {earlierChoices.length > 0 && (
+        <details className="rounded-2xl border border-[#0042AF]/25 px-4 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2">지난 답 보기</summary>
+          <p className="pb-2 text-xs leading-6">지난 날짜에 남긴 답을 최근 세 개까지 보여요.</p>
+          <ul className="space-y-2 pb-3">
+            {earlierChoices.map(({day,pulseId,choice}) => {
+              const question = dailyQuestionsById.get(pulseId)!;
+              const label = copy[pulseId]?.[choice][0] ?? (choice === 'A' ? question.optionA.label : question.optionB.label);
+              return <li key={`${day}:${pulseId}`} className="border-t border-[#0042AF]/15 pt-2">
+                <p className="text-xs text-[#0042AF]"><time dateTime={day}>{day}</time> · {question.domainTitle}</p>
+                <p className="mt-1 leading-6">마지막에 고른 답: {label}</p>
+              </li>;
+            })}
+          </ul>
+        </details>
+      )}
       <Link href="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 방으로 돌아가기</Link>
     </div>
   );
