@@ -36,9 +36,9 @@ it('cancels an in-flight question transition when the room dialog closes', () =>
     const open=view.root.findAllByType('button').find((b:any) => b.props['aria-label'] === '패션 (코트와 거울)');
     expect(open).toBeDefined();
     act(() => open.props.onClick());
-    const option=view.root.findAllByType('button').find((b:any) => b.props.className?.includes('paper-postcard'));
+    const option=view.root.findAllByType('button').find((b:any) => b.props['aria-labelledby']==='room-option-A');
     act(() => option.props.onClick());
-    const close=view.root.findAllByType('button').find((b:any) => b.children.includes('방으로 돌아가기 ✕'));
+    const close=view.root.findAllByType('button').find((b:any) => b.children.includes('방으로 돌아가기'));
     act(() => close.props.onClick());
     act(() => {vi.advanceTimersByTime(500);});
     expect(store.recordQuestionChoice).not.toHaveBeenCalled();

@@ -54,10 +54,23 @@ export default function HomePage() {
   const questionStartRef = useRef<number>(Date.now());
   const choiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const choiceLockedRef = useRef(false);
+  const nextRoomHeadingRef = useRef(false);
+  const roomHeadingRef = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    if (!nextRoomHeadingRef.current) return;
+    const heading = roomHeadingRef.current;
+    if (!heading) return;
+    nextRoomHeadingRef.current = false;
+    heading.focus({preventScroll:true});
+    const dialog = heading.closest('[role="dialog"]');
+    if (dialog) dialog.scrollTop = 0;
+  }, [questionIndex, overlayMode]);
+
   const cancelPendingChoice = () => {
     if (choiceTimerRef.current) clearTimeout(choiceTimerRef.current);
     choiceTimerRef.current = null;
     choiceLockedRef.current = false;
+    nextRoomHeadingRef.current = false;
   };
   useEffect(() => {
     setActiveDomainId(null);
@@ -146,7 +159,7 @@ export default function HomePage() {
     setAnswers([]);
     setStampedOption(null);
     questionStartRef.current = Date.now();
-    // 방의 물건을 클릭하면 항상 3문항(문항당 2개 이미지, 총 6개 이미지) 선택 화면부터 시작
+    // 방의 물건을 누르면 해당 분야의 첫 질문을 연다.
     setOverlayMode('choose');
   };
 
@@ -158,6 +171,7 @@ export default function HomePage() {
   };
 
   const handleStartRechoose = () => {
+    nextRoomHeadingRef.current = true;
     setQuestionIndex(0);
     setAnswers([]);
     setStampedOption(null);
@@ -180,9 +194,9 @@ export default function HomePage() {
 
   const handlePickPostcardOption = (chosen: 'A' | 'B') => {
     if (!isHydrated || !activeDomain || stampedOption !== null || choiceLockedRef.current) return;
-    choiceLockedRef.current = true;
     const currentQ = activeDomain.questions[questionIndex];
     if (!currentQ) return;
+    choiceLockedRef.current = true;
 
     const elapsed = Math.max(250, Date.now() - questionStartRef.current);
     setStampedOption(chosen);
@@ -199,6 +213,7 @@ export default function HomePage() {
     choiceTimerRef.current = setTimeout(() => {
       choiceTimerRef.current = null;
       choiceLockedRef.current = false;
+      nextRoomHeadingRef.current = true;
       if (questionIndex + 1 < activeDomain.questions.length) {
         setAnswers(nextAnswers);
         setQuestionIndex((prev) => prev + 1);
@@ -354,14 +369,14 @@ export default function HomePage() {
           <RoomDialog onClose={handleCloseOverlay}>
             {overlayMode === 'choose' ? (
               /* MODE A: 3-STEP VISUAL COMPARISON (WITH DEDICATED OPTION IMAGES) */
-              <div className="w-full max-w-[980px] my-auto paper-sheet rounded-3xl p-5 sm:p-8">
+              <div className="w-full max-w-[980px] my-auto paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-8">
                 {/* Top Header Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#0042AF]/15">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-3 sm:gap-3 sm:pb-4 sm:mb-5 border-b border-[#0042AF]/15">
                   <div className="flex items-center gap-2.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[12px] font-semibold">
                       {activeDomain.shortTitle} 취향 찾기
                     </span>
-                    <span className="font-editorial text-[17px] sm:text-[19px] text-[#010D6E]">
+                    <span className="hidden sm:block font-editorial text-[17px] sm:text-[19px] text-[#010D6E]">
                       {activeRoomObj.objectName}
                     </span>
                   </div>
@@ -371,7 +386,7 @@ export default function HomePage() {
                       <span className="text-[13px] font-semibold text-[#0042AF]">
                         질문 {questionIndex + 1} / {activeDomain.questions.length}
                       </span>
-                      <div className="flex items-center gap-1">
+                      <div className="hidden sm:flex items-center gap-1">
                         {activeDomain.questions.map((q, i) => (
                           <span
                             key={q.id}
@@ -400,31 +415,31 @@ export default function HomePage() {
                     <button
                       type="button"
                       onClick={handleCloseOverlay}
-                      className="px-3.5 py-1.5 rounded-full bg-[#FEF1D0] border border-[#0042AF]/30 text-[13px] font-medium text-[#010D6E] hover:border-[#0042AF] transition-colors"
+                      className="min-h-11 px-2.5 sm:px-3.5 py-1.5 rounded-full bg-[#FEF1D0] border border-[#0042AF]/30 text-[13px] font-medium text-[#010D6E] hover:border-[#0042AF] transition-colors"
                     >
-                      방으로 돌아가기 ✕
+                      방으로 돌아가기
                     </button>
                   </div>
                 </div>
 
                 {/* Clear Question Prompt */}
-                <div className="text-center max-w-[720px] mx-auto mb-6">
+                <div className="text-center max-w-[720px] mx-auto mb-3 sm:mb-6">
                   {activeDomain.questions[questionIndex]?.contextHint && (
                     <span className="inline-block px-3 py-0.5 rounded-full bg-[#FEF1D0]/90 border border-[#0042AF]/20 text-[12px] font-semibold text-[#0042AF] mb-2">
                       {activeDomain.questions[questionIndex]?.contextHint}
                     </span>
                   )}
-                  <h2 className="font-editorial text-[20px] sm:text-[24px] text-[#010D6E] leading-[1.42] mb-1.5">
+                  <h2 id="room-question-prompt" ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-lg focus-visible:outline focus-visible:outline-2 sm:text-[24px] text-[#010D6E] leading-[1.42] mb-1.5">
                     Q{questionIndex + 1}. {activeDomain.questions[questionIndex]?.prompt}
                   </h2>
-                  <p className="text-[13.5px] text-[#0042AF]/85">
-                    전문 용어를 몰라도 괜찮습니다. 두 가지 실제 아이템 중 평소 더 마음이 가는 쪽을 골라 주세요.
+                  <p className="text-xs text-[#0042AF]/85 sm:text-sm">
+                    두 장면 중 더 마음이 가는 쪽을 골라 주세요.
                   </p>
                 </div>
 
                 {/* Two Visual Option Cards (Option A & Option B) */}
                 {activeDomain.questions[questionIndex] && (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6 items-stretch">
+                  <div role="group" aria-labelledby="room-question-prompt" className="grid grid-cols-2 gap-2.5 sm:gap-6 items-stretch">
                     {(
                       [
                         {
@@ -439,23 +454,22 @@ export default function HomePage() {
                     ).map(({ key, opt }) => {
                       const isStamped = stampedOption === key;
                       return (
-                        <button
+                        <div
                           key={key}
-                          type="button"
-                          onClick={() => handlePickPostcardOption(key)}
-                          className={`paper-postcard text-left rounded-2xl p-5 flex flex-col justify-between relative group ${
+                          className={`paper-postcard min-w-0 text-left rounded-xl p-2.5 sm:rounded-2xl sm:p-5 flex flex-col justify-between relative group ${
                             isStamped
                               ? 'ring-2 ring-[#D4653B] bg-[#FFF5DF]'
                               : ''
                           }`}
                         >
                           {isStamped && (
-                            <div className="pointer-events-none absolute top-4 right-4 z-20 px-3 py-1 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[12px] font-semibold shadow-md">
+                            <div className="pointer-events-none absolute top-2 right-2 sm:top-4 sm:right-4 z-20 px-2 py-1 sm:px-3 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[12px] font-semibold shadow-md">
                               선택 완료 ✓
                             </div>
                           )}
 
-                          <div>
+                          <div className="min-w-0">
+                            <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-24 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
                             <SpecimenPlate
                               variant={key}
                               domainId={activeDomain.id}
@@ -464,23 +478,27 @@ export default function HomePage() {
                               }
                               visualTone={opt.visualTone}
                             />
+                            </div>
 
-                            <h3 className="font-editorial text-[17px] sm:text-[18.5px] text-[#010D6E] leading-[1.45] mb-2">
+                            <h3 id={`room-option-${key}`} className="break-words font-editorial text-sm sm:text-lg text-[#010D6E] leading-[1.45] mb-1 sm:mb-2">
                               {opt.title}
                             </h3>
 
-                            <p className="text-[13.5px] text-[#010D6E]/80 leading-[1.6]">
+                            <p id={`room-option-detail-${key}`} className="break-words text-xs text-[#010D6E]/80 leading-[1.6] sm:text-sm">
                               {opt.description}
                             </p>
                           </div>
 
-                          <div className="mt-4 pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-[13.5px] font-semibold text-[#0042AF] group-hover:text-[#010D6E]">
-                            <span>이쪽이 더 마음에 든다</span>
+                          <div aria-hidden="true" className="mt-2 pt-2 sm:mt-4 sm:pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-xs font-semibold text-[#0042AF] group-hover:text-[#010D6E]">
+                            <span>이쪽 고르기</span>
                             <span className="transition-transform group-hover:translate-x-1">
                               →
                             </span>
                           </div>
-                        </button>
+                          <button type="button" onClick={() => handlePickPostcardOption(key)}
+                            aria-labelledby={`room-option-${key}`} aria-describedby={`room-option-detail-${key}`}
+                            className="absolute inset-0 z-10 h-full w-full rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
+                        </div>
                       );
                     })}
                   </div>
@@ -541,7 +559,7 @@ export default function HomePage() {
                           {activeMatchedPhenotype.englishCode}
                         </span>
                       </div>
-                      <h2 className="font-editorial text-[21px] sm:text-[25px] text-[#010D6E] leading-[1.38] mb-2.5">
+                      <h2 ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-[21px] sm:text-[25px] text-[#010D6E] leading-[1.38] mb-2.5">
                         “{activeMatchedPhenotype.name}”
                       </h2>
                       <ResultEvidence domain={activeDomain} scores={activeCompletedResult?.axisScores}/>
