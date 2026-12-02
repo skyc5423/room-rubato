@@ -83,13 +83,14 @@ export function StreamListening() {
   }
 
   return <section aria-labelledby="stream-listen" className="my-5 border-y border-[#0042AF]/20 py-4">
-    <h2 id="stream-listen" className="text-lg font-semibold">A와 B를 차례로 들어 보세요</h2>
-    <p className="mt-1 text-sm leading-6">볼륨을 낮추고 들어 보세요. 두 소리 모두 약 8초예요.</p>
-    <div className="mt-3 flex flex-wrap gap-2">
+    <h2 id="stream-listen" className="text-lg font-semibold">A와 B의 음 높이 비교</h2>
+    <p data-requires-js className="mt-1 text-sm leading-6">볼륨을 낮추고 들어 보세요. 두 소리 모두 약 8초예요.</p>
+    <div data-requires-js className="mt-3 flex flex-wrap gap-2">
       {(['close','far'] as const).map(pattern => <button className={`${buttonClass} ${playing===pattern?'bg-[#0042AF] text-white':'bg-white'} disabled:opacity-55`} key={pattern} type="button" aria-pressed={playing===pattern} disabled={!ready} onClick={()=>void play(pattern)}>{label[pattern]} 듣기</button>)}
       <button type="button" className={`${buttonClass} aria-disabled:opacity-45`} aria-disabled={!playing} onClick={()=>{if(playing)stop('재생을 멈췄어요.');}}>정지</button>
     </div>
-    <p role="status" className="mt-2 min-h-6 text-sm">{ready ? status : '소리를 준비하고 있어요.'}</p>
+    <p data-requires-js role="status" className="mt-2 min-h-6 text-sm">{ready ? status : '소리를 준비하고 있어요.'}</p>
+    <noscript><p className="mt-2 text-sm leading-6">소리를 재생하려면 자바스크립트가 필요해요. 아래 설명은 바로 읽을 수 있어요.</p></noscript>
     <details className="mt-2 text-sm leading-6">
       <summary className="min-h-11 cursor-pointer py-2 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2">소리 없이 비교하기</summary>
       <p>A와 B는 똑같이 높은 음, 낮은 음, 높은 음, 쉼을 반복해요. A에선 두 음의 높이가 가까워요. B에서는 가운데 음만 더 낮아요.</p>

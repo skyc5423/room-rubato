@@ -36,7 +36,7 @@ export default function RagtimeObservation() {
       </div>
       <p className="mt-1 text-xs leading-5">연주 링크는 미국 해병대 군악대의 공식 음원 목록을 열어요. 이 페이지에서는 저절로 재생되지 않아요.</p>
     </section>
-    <div className="mt-6 flex flex-wrap items-start gap-3">
+    <div data-requires-js className="mt-6 flex flex-wrap items-start gap-3">
       <Link href="/notes?lesson=syncopation" className="inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">내가 고른 리듬 기록하기 →</Link>
     </div>
     <div className="mt-4"><CopyActivityLink target={{edition:'ragtime'}} /></div>

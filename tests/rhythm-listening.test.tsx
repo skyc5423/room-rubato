@@ -4,7 +4,7 @@ import {beforeEach,afterEach,it,expect,vi} from 'vitest';
 import {RhythmListening} from '../src/components/RhythmListening';
 const instances:FakeAudio[]=[];
 class FakeAudio {
- currentTime=0;destination={};
+ currentTime=0;destination={};state:AudioContextState='running';
  resolve!:()=>void;reject!:(error:Error)=>void;
  resume=vi.fn(()=>new Promise<void>((resolve,reject)=>{this.resolve=resolve;this.reject=reject;}));
  close=vi.fn(()=>Promise.resolve());
@@ -13,11 +13,12 @@ class FakeAudio {
  constructor(){instances.push(this);}
 }
 let view:ReactTestRenderer;
+let hide: () => void;
 const button=(label:string)=>view.root.findAllByType('button').find(b=>b.children.join('')===label)!;
 const click=(label:string)=>act(()=>button(label).props.onClick());
 const resolve=async(audio:FakeAudio)=>{await act(async()=>{audio.resolve();await Promise.resolve();});};
 const reject=async(audio:FakeAudio)=>{await act(async()=>{audio.reject(new Error('resume failed'));await Promise.resolve();});};
-beforeEach(()=>{instances.length=0;vi.useFakeTimers();vi.stubGlobal('AudioContext',FakeAudio);act(()=>{view=create(<RhythmListening/>);});});
+beforeEach(()=>{instances.length=0;vi.useFakeTimers();vi.stubGlobal('AudioContext',FakeAudio);vi.stubGlobal('window',{addEventListener: vi.fn((type,fn) => { if(type==='pagehide')hide=fn; }),removeEventListener: vi.fn()});act(()=>{view=create(<RhythmListening/>);});});
 afterEach(()=>{act(()=>view.unmount());vi.useRealTimers();vi.unstubAllGlobals();});
 it('never autoplays and allows stop during pending resume',async()=>{
  expect(instances).toHaveLength(0);expect(button('정지').props.disabled).toBe(true);
@@ -107,4 +108,40 @@ it('stops active reference playback manually and on unmount',async()=>{
  click('기준 박만 듣기');const first=instances[0];await resolve(first);click('정지');expect(first.close).toHaveBeenCalledTimes(1);
  click('기준 박만 듣기');const second=instances[1];await resolve(second);act(()=>view.unmount());
  expect(second.close).toHaveBeenCalledTimes(1);expect(vi.getTimerCount()).toBe(0);
+});
+
+it('stops a browser resume that never settles, offers the diagram, and allows a retry', async () => {
+ click('A 듣기'); const first=instances[0];
+ expect(JSON.stringify(view.toJSON())).toContain('소리를 준비하고 있어요.');
+ expect(JSON.stringify(view.toJSON())).not.toContain('A 재생 중');
+ await act(async()=>{await vi.advanceTimersByTimeAsync(1800);});
+ expect(first.createOscillator).not.toHaveBeenCalled();
+ expect(first.close).toHaveBeenCalledTimes(1);
+ expect(JSON.stringify(view.toJSON())).toContain('도식의 점 위치로 비교');
+ expect(button('정지').props.disabled).toBe(true);
+ click('B 듣기'); await resolve(instances[1]); await resolve(first);
+ expect(JSON.stringify(view.toJSON())).toContain('B 재생 중');
+ expect(first.createOscillator).not.toHaveBeenCalled();
+});
+
+it('does not schedule sound when resume resolves but the device stays suspended', async () => {
+ click('A 듣기'); const audio=instances[0]; audio.state='suspended';
+ await resolve(audio);
+ expect(audio.createOscillator).not.toHaveBeenCalled();
+ expect(audio.close).toHaveBeenCalledTimes(1);
+ expect(JSON.stringify(view.toJSON())).toContain('도식의 점 위치로 비교');
+});
+
+it('immediately releases both pending and active sound on pagehide', async () => {
+ click('A 듣기'); const first=instances[0];
+ act(()=>hide());
+ expect(first.close).toHaveBeenCalledTimes(1);
+ expect(vi.getTimerCount()).toBe(0);
+ await resolve(first);
+ expect(first.createOscillator).not.toHaveBeenCalled();
+ click('B 듣기'); const next=instances[1]; await resolve(next);
+ act(()=>hide());
+ expect(next.close).toHaveBeenCalledTimes(1);
+ expect(vi.getTimerCount()).toBe(0);
+ expect(button('정지').props.disabled).toBe(true);
 });
