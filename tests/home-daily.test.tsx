@@ -63,7 +63,10 @@ it('opens the saved result from a completed domain list instead of restarting qu
  try{
   act(()=>{view=create(<Page/>);});
   act(()=>view.root.findByType(DomainExplorer).props.onSelect(domain.id));
-  expect(JSON.stringify(view.toJSON())).toContain('나의 매칭 결과');
+  const content=JSON.stringify(view.toJSON());
+  expect(content).toContain('내 선택 요약');
+  expect(content).not.toMatch(/나의 매칭 결과|0–100 위치|성격 비율/);
+  expect(content).toContain('내 답이 기울어진 방향');
  }finally{act(()=>view?.unmount());store.state.completedDomains={};}
 });
 
@@ -123,7 +126,9 @@ it('does not fabricate missing or invalid choices in the result strip',async()=>
  const log=[{domainId:domain.id,questionId:domain.questions[0].id,chosenOption:'A'},{domainId:domain.id,questionId:domain.questions[1].id,chosenOption:'B'},{domainId:domain.id,questionId:domain.questions[2].id,chosenOption:'A'},{domainId:domain.id,questionId:domain.questions[2].id,chosenOption:'C'},{domainId:999,questionId:domain.questions[3].id,chosenOption:'A'}];
  (store.state.choiceTelemetryLog as any)=log;const before=JSON.stringify(store.state);store.recordQuestionChoice.mockClear();let view:any;
  try{act(()=>{view=create(<Page/>);});act(()=>view.root.findByType(DomainExplorer).props.onSelect(domain.id));
- const strip=view.root.findAllByType('div').find((d:any)=>d.props.className==='grid grid-cols-2 sm:grid-cols-5 gap-2.5');expect(strip).toBeDefined();
+ const disclosure=view.root.findAllByType('details').find((d:any)=>d.findAllByType('summary').some((el:any)=>el.children.includes('내가 고른 답')));
+ expect(disclosure).toBeDefined();expect(disclosure.props.open).not.toBe(true);
+ const strip=disclosure.findAllByType('div').find((d:any)=>d.props.className?.includes('grid grid-cols-2 sm:grid-cols-5 gap-2.5'));expect(strip).toBeDefined();
  const paragraphs=strip.findAllByType('p').map((p:any)=>p.children.join(''));expect(paragraphs).toContain(domain.questions[0].optionA.title);expect(paragraphs).toContain(domain.questions[1].optionB.title);expect(paragraphs.filter((t:string)=>t==='저장된 선택 없음')).toHaveLength(domain.questions.length-2);expect(strip.findAllByType('img')).toHaveLength(2);
  expect(JSON.stringify(store.state)).toBe(before);expect(store.recordQuestionChoice).not.toHaveBeenCalled();
  }finally{act(()=>view?.unmount());store.state.completedDomains={};store.state.choiceTelemetryLog=[];}

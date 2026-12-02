@@ -522,7 +522,7 @@ export default function HomePage() {
                   <div className="mt-5 flex flex-wrap gap-3"><button type="button" className="btn-cream min-h-11 px-4" onClick={handleStartRechoose}>다시 선택하기</button><button type="button" className="btn-cream min-h-11 px-4" onClick={handleCloseOverlay}>방으로 돌아가기</button></div>
                 </div>
               ) : (
-                <div className="w-full max-w-[780px] my-auto paper-sheet rounded-3xl p-6 sm:p-9 relative">
+                <div className="w-full max-w-[780px] my-auto paper-sheet rounded-3xl p-4 sm:p-9 relative">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-4 mb-5 border-b border-[#0042AF]/15">
                     <div className="flex items-center gap-2.5">
                       <span className="px-2.5 py-0.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[12px] font-semibold">
@@ -537,152 +537,82 @@ export default function HomePage() {
                       <button
                         type="button"
                         onClick={handleStartRechoose}
-                        className="px-3 py-1.5 rounded-full border border-[#0042AF]/30 text-[12.5px] text-[#0042AF] hover:bg-[#FEF1D0] transition-colors"
+                        className="min-h-11 px-3 py-1.5 rounded-full border border-[#0042AF]/30 text-[12.5px] text-[#0042AF] hover:bg-[#FEF1D0] transition-colors"
                       >
                         다시 선택하기
                       </button>
                       <button
                         type="button"
                         onClick={handleCloseOverlay}
-                        className="px-4 py-1.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[12.5px] font-semibold hover:bg-[#010D6E] transition-colors"
+                        className="min-h-11 px-4 py-1.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[12.5px] font-semibold hover:bg-[#010D6E] transition-colors"
                       >
-                        방으로 돌아가기 ✕
+                        방으로 돌아가기
                       </button>
                     </div>
                   </div>
 
                   {/* Title, Object Illustration & Clear Analysis */}
                   <div className="mb-6 flex flex-col sm:flex-row gap-5 items-start">
-                    <div className="w-full sm:w-40 h-40 rounded-2xl overflow-hidden border border-[#0042AF]/30 shrink-0 bg-[#FFF9EB] shadow-sm">
+                    <div className="hidden sm:block sm:w-40 h-40 rounded-2xl overflow-hidden border border-[#0042AF]/30 shrink-0 bg-[#FFF9EB] shadow-sm">
                       <img
                         src={activeRoomObj.artworkUrl}
                         alt={activeRoomObj.objectName}
+                        loading="lazy"
                         className="w-full h-full object-cover"
                       />
                     </div>
                     <div className="flex-1">
-                      <div className="flex flex-wrap items-center gap-2 mb-1">
-                        <span className="px-2.5 py-0.5 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[11px] font-semibold">
-                          총 {activeDomain.phenotypes.length}가지 세부 유형 중 나의 매칭 결과
-                        </span>
-                        <span className="text-[12px] font-semibold text-[#0042AF]">
-                          {activeMatchedPhenotype.englishCode}
-                        </span>
-                      </div>
-                      <h2 ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-[21px] sm:text-[25px] text-[#010D6E] leading-[1.38] mb-2.5">
-                        “{activeMatchedPhenotype.name}”
+                      <p className="mb-1 text-xs font-semibold text-[#0042AF]">내 선택 요약</p>
+                      <h2 ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-[21px] sm:text-[25px] text-[#010D6E] leading-[1.38] mb-2.5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+                        {activeMatchedPhenotype.name}
                       </h2>
                       <ResultEvidence domain={activeDomain} scores={activeCompletedResult?.axisScores}/>
-                      <p className="text-[12.5px] text-[#0042AF] bg-[#FEF1D0]/70 rounded-xl px-3.5 py-2 border border-[#0042AF]/20">
-                        {describeResponseTempo(
-                          activeCompletedResult?.avgResponseTimeMs
+                      <div className="mt-4">
+                        {bridgedUnplayed[0] ? (
+                          <button type="button" onClick={() => { handleSelectRoomObject(bridgedUnplayed[0].domain.id); nextRoomHeadingRef.current = true; }}
+                            className="btn-cobalt min-h-11 px-4 py-2 text-sm">다음: {bridgedUnplayed[0].domain.shortTitle} 살펴보기 →</button>
+                        ) : (
+                          <a href="/explore" className="btn-cobalt inline-flex min-h-11 items-center px-4 py-2 text-sm">관찰 콘텐츠 둘러보기 →</a>
                         )}
-                      </p>
+                      </div>
                     </div>
                   </div>
 
-                  {/* Multi-Axis Spectrum Bars */}
-                  <div className="mb-6 rounded-2xl bg-[#FFFDF7] border border-[#0042AF]/20 p-4 sm:p-5">
-                    <div className="flex flex-wrap items-baseline justify-between gap-2 mb-3.5">
-                      <h3 className="font-editorial text-[16px] text-[#010D6E]">
-                        응답을 정리한 {activeDomain.axes.length}가지 축
-                      </h3>
-                      <span className="text-[11.5px] text-[#0042AF]/75">
-                        저장된 축 점수 기준
-                      </span>
-                    </div>
-                    <p className="mb-3 text-xs leading-6">설문 점수를 0–100 위치로 표시했어요. 성격 비율이나 예측 확률이 아닙니다.</p>
-                    <div className="space-y-3.5">
-                      {activeDomain.axes.map((axis) => {
-                        const rawScore = recordedAxisScore(activeCompletedResult?.axisScores, axis.axisKey);
-                        if(rawScore===undefined)return <p key={axis.axisKey} className="text-sm leading-6">{axis.leftLabel} / {axis.rightLabel}: 저장된 점수 없음</p>;
-                        const clamped = Math.max(-1, Math.min(1, rawScore));
-                        const rightPct = Math.round(((clamped + 1) / 2) * 100);
-                        const leftPct = 100 - rightPct;
-                        const isLeftDominant = rawScore < 0;
-                  const isRightDominant = rawScore > 0;
-
+                  <details className="mb-3 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-3 sm:px-5">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#0042AF] focus-visible:outline focus-visible:outline-2">내 답이 기울어진 방향</summary>
+                    <p className="mb-3 text-xs leading-5">선택에 붙은 가중치를 더한 방향이에요. 다른 사람과 비교한 점수가 아니에요.</p>
+                    <ul className="mb-3 space-y-2 text-sm leading-6">
+                      {activeDomain.axes.map(axis => {
+                        const score = recordedAxisScore(activeCompletedResult?.axisScores, axis.axisKey);
                         return (
-                          <div key={axis.axisKey} className="space-y-1">
-                            <div className="flex items-center justify-between text-[12.5px]">
-                              <span
-                                className={
-                                  isLeftDominant
-                                    ? 'font-bold text-[#010D6E]'
-                                    : 'text-[#010D6E]/65'
-                                }
-                              >
-                                {axis.leftLabel}{' '}
-                                <strong className="text-[#0042AF]">
-                                  {leftPct}%
-                                </strong>
-                              </span>
-                              <span
-                                className={
-                                  isRightDominant
-                                    ? 'font-bold text-[#010D6E]'
-                                    : 'text-[#010D6E]/65'
-                                }
-                              >
-                                <strong className="text-terracotta-ink">
-                                  {rightPct}%
-                                </strong>{' '}
-                                {axis.rightLabel}
-                              </span>
-                            </div>
-                            <div className="w-full h-2.5 rounded-full bg-[#F3E8D3] overflow-hidden flex border border-[#0042AF]/15">
-                              <div
-                                className="h-full bg-[#0042AF] transition-all duration-500"
-                                style={{ width: `${leftPct}%` }}
-                              />
-                              <div
-                                className="h-full bg-[#D4653B] transition-all duration-500"
-                                style={{ width: `${rightPct}%` }}
-                              />
-                            </div>
-                          </div>
+                          <li key={axis.axisKey} className="border-t border-[#0042AF]/15 pt-2">
+                            <span className={score !== undefined && score < 0 ? 'font-bold' : ''}>{axis.leftLabel}</span>
+                            <span aria-hidden="true"> / </span>
+                            <span className={score !== undefined && score > 0 ? 'font-bold' : ''}>{axis.rightLabel}</span>
+                            <p className="text-xs">{score === undefined ? '저장된 점수 없음' : score === 0 ? '어느 쪽으로도 기울지 않았어요.' : `${score < 0 ? axis.leftLabel : axis.rightLabel} 쪽으로 기울었어요.`}</p>
+                          </li>
                         );
                       })}
-                    </div>
-                  </div>
+                    </ul>
+                  </details>
 
-                  {/* All Phenotypes Badges */}
-                  <div className="mb-6">
-                    <p className="text-[12.5px] font-semibold text-[#0042AF] mb-2">
-                      이 분야의 {activeDomain.phenotypes.length}가지 세부 유형 중 내 위치
-                    </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                      {activeDomain.phenotypes.map((p) => {
-                        const isMine = p.id === activeMatchedPhenotype.id;
-                        return (
-                          <div
-                            key={p.id}
-                            className={`rounded-xl px-3 py-2 border text-[12px] ${
-                              isMine
-                                ? 'bg-[#0042AF] text-[#FEF1D0] border-[#0042AF] font-bold shadow-sm'
-                                : 'bg-[#FFFDF7] text-[#010D6E]/75 border-[#0042AF]/15'
-                            }`}
-                          >
-                            <div className="flex items-center justify-between gap-1">
-                              <span className="truncate">{p.name}</span>
-                              {isMine && (
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-terracotta-ink text-white shrink-0">
-                                  MY
-                                </span>
-                              )}
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  </div>
+                  <details className="mb-3 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-3 sm:px-5">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#0042AF] focus-visible:outline focus-visible:outline-2">다른 스타일 예시</summary>
+                    <ul className="mb-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {activeDomain.phenotypes.map(style => (
+                        <li key={style.id} className="rounded-lg border border-[#0042AF]/15 p-3">
+                          <p className="font-semibold">{style.name}{style.id === activeMatchedPhenotype.id && <span className="ml-2 text-xs text-[#0042AF]">이번 요약</span>}</p>
+                          <p className="mt-1 text-sm leading-6">{style.summary}</p>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
 
                   {/* Question Option Illustrations Strip */}
-                  <div className="mb-6">
-                    <p className="text-[12.5px] font-semibold text-[#0042AF] mb-2.5">
-                      저장된 문항별 선택
-                    </p>
-                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-2.5">
+                  <details className="mb-6 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-3 sm:px-5">
+                    <summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold text-[#0042AF] focus-visible:outline focus-visible:outline-2">내가 고른 답</summary>
+                    <p className="mb-2 text-xs leading-5">{describeResponseTempo(activeCompletedResult?.avgResponseTimeMs)}</p>
+                    <div className="mb-3 grid grid-cols-2 sm:grid-cols-5 gap-2.5">
                       {activeDomain.questions.map((q, idx) => {
                         const chosenSide = recordedChoice(state.choiceTelemetryLog,activeDomain.id,q.id);
                         if(!chosenSide)return <div key={q.id} className="rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] p-3"><span className="text-xs text-[#0042AF]">Q{idx+1}</span><p className="mt-2 text-sm text-[#010D6E]">저장된 선택 없음</p></div>;
@@ -700,6 +630,7 @@ export default function HomePage() {
                               <img
                                 src={`${imgSrc}?v=5`}
                                 alt={chosenOpt.title}
+                                loading="lazy"
                                 className="w-full h-full object-contain"
                               />
                             </div>
@@ -713,7 +644,7 @@ export default function HomePage() {
                         );
                       })}
                     </div>
-                  </div>
+                  </details>
 
                   {/* Practical Shopping / Decision Guide */}
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-6">
@@ -815,20 +746,6 @@ export default function HomePage() {
                       방 화면으로 돌아가기
                     </button>
 
-                    {bridgedUnplayed[0] && (
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleSelectRoomObject(bridgedUnplayed[0].domain.id)
-                        }
-                        className="btn-cobalt px-5 py-2.5 text-[13.5px] w-full sm:w-auto justify-center"
-                      >
-                        <span>
-                          이어서 [{bridgedUnplayed[0].domain.shortTitle}] 취향도 찾아보기
-                        </span>
-                        <span>→</span>
-                      </button>
-                    )}
                   </div>
                 </div>
               )

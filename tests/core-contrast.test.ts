@@ -87,7 +87,7 @@ it('uses a dedicated dark terracotta for text and text-bearing states on audited
   for (const text of [home, domain]) expect(text).toContain('bg-terracotta-ink text-[#FFFDF7] border-terracotta-ink');
   // This is not a global palette replacement: decorative dots, separators,
   // progress, and disabled controls remain separate from essential text.
-  expect(home).toContain('h-full bg-[#D4653B]');
+  expect(home).toContain('w-4 bg-[#D4653B]');
   expect(domain).toContain('w-5 bg-[#D4653B]');
   expect(navbar).toContain('w-2 h-2 rounded-full bg-[#D4653B]');
   expect(navbar).toContain('disabled:opacity-50');
