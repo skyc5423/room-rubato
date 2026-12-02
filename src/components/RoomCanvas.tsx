@@ -209,7 +209,7 @@ export function RoomCanvas({
               LAYER 0: MASTER UNCOLORED SKETCHBOOK ROOM (room-sketch.jpg)
              ============================================================ */}
           <image
-            href="/artwork/room-sketch.jpg"
+            href="/artwork/room-sketch-display.jpg"
             x="0"
             y="0"
             width="1376"
