@@ -6,26 +6,26 @@ export const metadata = {title:'콘텐츠 둘러보기 | Room Rubato',descriptio
 const linkStyle='inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
 const cardStyle='flex min-w-0 flex-col rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6';
 export default function ExplorePage(){
- return <div data-explore className="mx-auto max-w-6xl px-5 pb-20 pt-6 text-[#010D6E] sm:px-8 sm:pt-36">
+ return <div data-explore className="mx-auto max-w-6xl px-5 pb-20 pt-5 text-[#010D6E] sm:px-8 sm:pt-36">
   <header className="max-w-3xl">
    <h1 className="font-editorial text-3xl leading-tight sm:text-5xl">콘텐츠 둘러보기</h1>
-   <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base">작품을 비교하고, 빛과 리듬을 바꾸며, 좋아하는 이유를 찾아보세요.</p>
+   <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base">그림을 나란히 보거나, 빛과 색을 직접 바꿔 보세요.</p>
   </header>
-  <section aria-labelledby="first-visit-title" className="my-5 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
+  <section aria-labelledby="first-visit-title" className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
    <p className="text-sm font-semibold text-[#0042AF]">처음이라면 · 약 3분</p>
-   <h2 id="first-visit-title" className="mt-2 text-xl font-semibold">빛이 달라지면 어느 쪽이 더 좋을까요?</h2>
-   <Link href="/notes?lesson=light" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0042AF] px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">명암 직접 바꿔 보기 →</Link>
-   <p className="mt-3 text-xs leading-6">로그인 없이 도식을 바꾸고 선택해 보세요. 선택과 메모는 기본적으로 이 브라우저에 남아요. 이 링크를 여는 것만으로 활동이 완료되거나 계정에 저장되지는 않아요.</p>
+   <h2 id="first-visit-title" className="mt-2 text-xl font-semibold">같은 원인데 왜 하나만 입체로 보일까요?</h2>
+   <Link href="/notes?lesson=light" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0042AF] px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">명암 바꿔 보기 →</Link>
+   <p className="mt-3 text-xs leading-6">로그인 없이 시작해요. 보기만 하면 활동 기록은 남지 않아요. 선택과 메모는 기본적으로 이 브라우저에 저장돼요.</p>
+  </section>
+  <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-4">
+   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 약 2분</p>
+   <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
+   <p className="mt-2 text-sm leading-6">호쿠사이의 두 인쇄본을 보세요. 후지산 위 하늘은 어느 쪽이 더 밝나요?</p>
+   <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
   </section>
   <nav aria-label="콘텐츠 종류" className="my-6 flex flex-wrap gap-x-6 gap-y-2">
    <Link className={linkStyle} href="/explore#compare-content">작품을 나란히</Link><Link className={linkStyle} href="/explore#try-content">직접 바꿔 보기</Link><Link className={linkStyle} href="/explore#read-content">말을 자세히</Link>
   </nav>
-  <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-5">
-   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일</p>
-   <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
-   <p className="mt-2 text-sm leading-6">호쿠사이의 같은 목판화를 찍은 두 판에선 후지산 위 하늘이 다르게 보여요.</p>
-   <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
-  </section>
   <section id="compare-content" aria-labelledby="compare-title" className="scroll-mt-36 py-7">
    <p className="text-sm text-[#0042AF]">01 · 실제 작품 비교</p><h2 id="compare-title" className="mt-2 text-2xl font-semibold">작품을 나란히</h2>
    <p className="mt-3 max-w-3xl text-sm leading-6">전체와 세부를 번갈아 보고, 설명은 나중에 펼쳐보세요. 비교 감상 화면은 선택과 완료 기록을 저장하지 않습니다.</p>
@@ -36,7 +36,7 @@ export default function ExplorePage(){
   </section>
   <section id="try-content" aria-labelledby="try-title" className="scroll-mt-36 border-t border-[#0042AF]/25 py-7">
    <p className="text-sm text-[#0042AF]">02 · 8개의 관찰 활동</p><h2 id="try-title" className="mt-2 text-2xl font-semibold">직접 바꿔 보기</h2>
-   <p className="mt-3 max-w-3xl text-sm leading-6">빛·배열·강조가 달라질 때 무엇이 눈에 들어오는지 살펴보세요. 관찰실에서 선택과 메모를 남길 수 있으며, 기본 기록은 브라우저에 저장됩니다. 계정 저장은 로그인 후 관찰실에 계정 저장 버튼이 표시될 때 사용할 수 있어요. 아래 링크만 여는 것으로 활동이 완료되지는 않아요.</p>
+   <p className="mt-3 max-w-3xl text-sm leading-6">빛·배열·강조를 바꿔 보세요. 원한다면 관찰실에서 선택과 메모를 남길 수 있어요.</p>
    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasteLessons.map(lesson=><article key={lesson.id} className={cardStyle}>
     <p className="text-xs text-[#0042AF]">{lesson.category} · 약 {lesson.minutes}분 · 기록 가능</p><h3 className="mt-3 text-lg font-semibold">{lesson.title}</h3><p className="my-3 text-sm leading-6">{lesson.subtitle}</p>
     <Link data-explore-destination href={`/notes?lesson=${lesson.id}`} className={`${linkStyle} mt-auto`}>{lesson.term.split(' · ')[0]} 살펴보기 →</Link>
@@ -63,6 +63,6 @@ export default function ExplorePage(){
   </section>
   </details>
   <section aria-labelledby="survey-door-title" className="border-t border-[#0042AF]/25 py-7"><h2 id="survey-door-title" className="text-xl font-semibold">내 선택부터 살펴보고 싶다면</h2><p className="mt-3 max-w-3xl text-sm leading-6">방의 물건에서 12개 분야의 질문을 열 수 있어요. 완료한 응답은 기기 또는 로그인 계정에 저장됩니다. 결과는 정해진 가중치로 요약한 것으로, 심리 검사나 진단이 아닙니다.</p><div className="mt-3 flex flex-wrap gap-x-6"><Link href="/#room-stage" className={linkStyle}>방에서 분야 고르기 →</Link><Link href="/#threads-spread" className={linkStyle}>분야 사이의 취향 연결 보기 →</Link></div></section>
-  <aside className="mt-4 rounded-2xl border border-[#0042AF]/25 p-5 text-sm leading-6"><p>정답이나 취향 등급을 매기는 목차가 아닙니다. 모두 마칠 필요도 없어요. 하나의 단서를 고르고, 다음에 다른 장면에서 다시 찾아보세요.</p><Link className={`${linkStyle} mt-2`} href="/privacy">기록의 저장·삭제 범위 확인하기 →</Link></aside>
+  <aside className="mt-4 rounded-2xl border border-[#0042AF]/25 p-5 text-sm leading-6"><p>마음에 드는 활동 하나만 골라도 충분해요.</p><Link className={`${linkStyle} mt-2`} href="/privacy">기록의 저장·삭제 범위 확인하기 →</Link></aside>
  </div>;
 }

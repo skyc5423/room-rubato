@@ -10,7 +10,9 @@ it('offers one named first activity before the full catalogue without claiming c
  const html=renderToStaticMarkup(<Explore/>);
  expect(html.indexOf('first-visit-title')).toBeLessThan(html.indexOf('aria-label="콘텐츠 종류"'));
  expect(html).toContain('href="/notes?lesson=light"');expect(html).toContain('로그인 없이');
- expect(html).toContain('활동이 완료되거나 계정에 저장되지는 않아요');
+ expect(html).toContain('보기만 하면 활동 기록은 남지 않아요');
+ expect(html).toContain('선택과 메모는 기본적으로 이 브라우저에 저장돼요');
+ expect(html.indexOf('id="weekly-current-title"')).toBeLessThan(html.indexOf('aria-label="콘텐츠 종류"'));
  expect(html.match(/<h1/g)).toHaveLength(1);
 });
 it.each([[Fibre,'contrast'],[Flavor,'context']] as const)('links unsaved reading to a real optional guest activity', (Page,id)=>{

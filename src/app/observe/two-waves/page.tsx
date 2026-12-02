@@ -4,7 +4,7 @@ import {CopyActivityLink} from '@/components/CopyActivityLink';
 
 const url = 'https://room-rubato.vercel.app/observe/two-waves';
 const title = '같은 파도, 다른 인상 | Room Rubato';
-const description = '호쿠사이의 같은 목판화를 찍은 두 판을 나란히 보고, 후지산 위 하늘과 포말의 경계를 비교해 보세요.';
+const description = '호쿠사이의 같은 도안으로 찍은 두 인쇄본을 나란히 보고, 후지산 위 하늘과 포말의 경계를 비교해 보세요.';
 export const metadata: Metadata = {
   title, description, alternates: { canonical: url },
   openGraph: { title, description, url, type: 'article', locale: 'ko_KR', siteName: 'Room Rubato', images: [{url: '/artworks/met-45434.jpg', width: 600, height: 403, alt: '호쿠사이의 가나가와 해변의 높은 파도 아래'}] },
