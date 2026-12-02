@@ -4,15 +4,19 @@ import {useState} from 'react';
 const shareableLessons = new Set(['light','rhythm','space','contrast','context','complexity','perspective','syncopation']);
 
 const shareableComparisons = new Set(['light-and-edges','gaze-and-frame']);
-type Target = {lesson: string} | {comparison: string} | {edition:'two-waves' | 'ragtime' | 'daily' | 'sign-order'};
+const editorialPaths = {
+  'two-waves': '/observe/two-waves',
+  ragtime: '/observe/ragtime',
+  daily: '/daily',
+  'sign-order': '/observe/sign-order',
+  'fibre-weave': '/observe/fibre-weave',
+  flavor: '/observe/flavor',
+} as const;
+type Target = {lesson: string} | {comparison: string} | {edition:keyof typeof editorialPaths};
 export function publicActivityURL(target:Target) {
   const base='https://room-rubato.vercel.app';
   if('comparison' in target) return shareableComparisons.has(target.comparison) ? base+'/compare/'+target.comparison : base+'/compare';
-  if(!('lesson' in target)) {
-    if (target.edition === 'daily') return base+'/daily';
-    if (target.edition === 'sign-order') return base+'/observe/sign-order';
-    return target.edition === 'ragtime' ? base+'/observe/ragtime' : base+'/observe/two-waves';
-  }
+  if('edition' in target) return base+(Object.hasOwn(editorialPaths,target.edition) ? editorialPaths[target.edition] : '/explore');
   if(!shareableLessons.has(target.lesson))return base+'/notes';
   return base+'/notes?'+new URLSearchParams({lesson:target.lesson}).toString();
 }
