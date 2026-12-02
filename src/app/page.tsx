@@ -366,7 +366,7 @@ export default function HomePage() {
             IN-ROOM MODAL: 3-QUESTION VISUAL CHOICE OR RESULT VIEW
            ================================================================= */}
         {activeDomain && activeRoomObj && (
-          <RoomDialog onClose={handleCloseOverlay}>
+          <RoomDialog onClose={handleCloseOverlay} returnFocusId="domain-explorer-title">
             {overlayMode === 'choose' ? (
               /* MODE A: 3-STEP VISUAL COMPARISON (WITH DEDICATED OPTION IMAGES) */
               <div className="w-full max-w-[980px] my-auto paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-8">

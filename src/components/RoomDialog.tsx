@@ -24,7 +24,7 @@ function dialogTabStops(panel:HTMLElement):HTMLElement[] {
 }
 
 /** A viewport-level dialog: it must not be trapped under the room/header stacking contexts. */
-export function RoomDialog({ children, onClose }: {children: React.ReactNode; onClose: () => void}) {
+export function RoomDialog({ children, onClose, returnFocusId }: {children: React.ReactNode; onClose: () => void; returnFocusId?: string}) {
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef(onClose);
   closeRef.current = onClose;
@@ -47,9 +47,14 @@ export function RoomDialog({ children, onClose }: {children: React.ReactNode; on
     return () => {
       document.body.style.overflow = previousOverflow;
       document.removeEventListener('keydown', onKeyDown);
-      if(previousFocus?.isConnected && 'focus' in previousFocus && typeof previousFocus.focus==='function')previousFocus.focus();
+      if (previousFocus?.isConnected && 'focus' in previousFocus && typeof previousFocus.focus === 'function') {
+        previousFocus.focus();
+        if (document.activeElement === previousFocus) return;
+      }
+      // A completed field can disappear from the unvisited list while its result is open.
+      if (returnFocusId) document.getElementById(returnFocusId)?.focus();
     };
-  }, []);
+  }, [returnFocusId]);
   return createPortal(
     <div ref={panelRef} role="dialog" aria-modal="true" aria-label="취향 질문과 결과" tabIndex={-1}
       className="fixed inset-0 z-[60] bg-[#FEF1D0]/95 backdrop-blur-[6px] flex items-start justify-center p-3 sm:p-6 overflow-y-auto overscroll-contain outline-none">
