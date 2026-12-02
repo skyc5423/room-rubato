@@ -13,7 +13,7 @@ vi.mock('../src/components/SpecimenPlate', () => ({ SpecimenPlate: () => null, Q
 vi.mock('next/link', () => ({ default: ({ children }: any) => <span>{children}</span> }));
 vi.mock('../src/components/RoomDialog', () => ({ RoomDialog: ({children}: any) => <div>{children}</div> }));
 vi.mock('../src/components/RoomCanvas', () => ({ RoomCanvas: () => null }));
-import Page from '../src/app/page';
+import Page, { metadata } from '../src/app/page';
 
 beforeEach(() => {
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() }); store.state.dailyShiftLog = []; store.isHydrated = true; });
@@ -211,4 +211,12 @@ it('opens saved and suggested rooms immediately without scrolling the room stage
     vi.unstubAllGlobals();
     vi.useRealTimers();
   }
+});
+
+it('describes the guest experience in the home share card and advertises the public feed', () => {
+  expect(metadata.alternates?.canonical).toBe('/');
+  expect(metadata.alternates?.types?.['application/rss+xml']).toBe('/observations.xml');
+  expect(metadata.description).toContain('가입 없이');
+  expect(metadata.openGraph).toMatchObject({ url: '/', title: metadata.title, description: metadata.description });
+  expect(metadata.twitter).toMatchObject({ card: 'summary_large_image', title: metadata.title });
 });

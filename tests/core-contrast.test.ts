@@ -8,7 +8,7 @@ const white = hex('#FFFFFF'), cream = hex('#FEF1D0'), sheet = hex('#FFF9EB'), pa
 const navy = hex('#010D6E'), blue = hex('#0042AF');
 const notebook = source('src/components/TasteNotebook.tsx');
 const navbar = source('src/components/Navbar.tsx');
-const home = source('src/app/page.tsx');
+const home = source('src/app/HomePage.tsx');
 const domain = source('src/app/domain/[slug]/page.tsx');
 const layout = source('src/app/layout.tsx');
 const orange = hex((config.theme?.extend?.colors as Record<string, string>)['terracotta-ink']);
