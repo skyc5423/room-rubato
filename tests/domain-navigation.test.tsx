@@ -149,3 +149,21 @@ it('revises a prior answer before completion without a duplicate response or an 
     expect(answers[0].chosenOption).toBe('B');
   } finally { act(()=>view.unmount()); }
 });
+
+it('distinguishes a pending choice from a saved result and calls out the final action', () => {
+  let view: any;
+  act(() => { view = create(<Page/>); });
+  try {
+    const step = () => view.root.findByProps({ id: 'taste-progress-note' });
+    const option = () => view.root.findByProps({ 'aria-labelledby': 'taste-option-A' });
+    expect(JSON.stringify(step().children.map((c:any)=>typeof c==='string'?c:c.children.join('')))).toContain('10개 중 0개 선택');
+    expect(step().children).toContain('마지막 질문까지 골라야 답이 저장돼요.');
+    for(let i=0;i<9;i++) act(()=>option().props.onClick());
+    expect(step().findByType('span').children.join('')).toContain('10개 중 9개 선택');
+    expect(option().props['aria-describedby']).toBe('taste-context-A taste-final-note');
+    expect(view.root.findByProps({id:'taste-final-note'}).children.join('')).toBe('이 답을 고르면 결과가 열려요.');
+    expect(store.recordQuestionChoice).not.toHaveBeenCalled();
+    act(()=>option().props.onClick());
+    expect(store.recordQuestionChoice).toHaveBeenCalledTimes(1);
+  } finally { act(()=>view.unmount()); }
+});

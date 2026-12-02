@@ -213,13 +213,20 @@ export default function DomainDetailPage() {
             </div>
           </div>
 
-          <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-question" className="mx-auto mb-3 max-w-[700px] scroll-mt-6 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-6 sm:scroll-mt-28">
+          <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-question" aria-describedby="taste-progress-note" className="mx-auto mb-3 max-w-[700px] scroll-mt-6 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-6 sm:scroll-mt-28">
             <h2 id="taste-question" className="font-editorial text-[18px] leading-snug text-[#010D6E] sm:text-[24px]">
               Q{currentIdx + 1}. {currentQuestion.prompt}
             </h2>
             {currentQuestion.contextHint && <p className="mt-1 text-xs leading-5 text-[#0042AF]">{currentQuestion.contextHint}</p>}
+            <p id="taste-progress-note" className="mt-1 text-xs leading-5 text-[#010D6E]/85">
+              <span className="sr-only">{domain.questions.length}개 중 {answers.length}개 선택. </span>
+              {existingCompletion
+                ? '마지막 질문까지 새로 고르면 이전 결과를 바꿔요.'
+                : '마지막 질문까지 골라야 답이 저장돼요.'}
+            </p>
           </div>
 
+          {currentIdx + 1 === domain.questions.length && <p id="taste-final-note" className="sr-only">이 답을 고르면 결과가 열려요.</p>}
           <div role="group" aria-labelledby="taste-question" className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-6">
             {(['A', 'B'] as const).map((optKey) => {
               const opt =
@@ -245,13 +252,13 @@ export default function DomainDetailPage() {
                     </p>
                   </div>
                   <span aria-hidden="true" className="mt-2 border-t border-[#0042AF]/15 pt-2 text-xs font-semibold text-[#0042AF] sm:mt-4 sm:text-sm">
-                    이쪽 고르기 →
+                    {currentIdx + 1 === domain.questions.length ? '고르고 결과 보기 →' : '이쪽 고르기 →'}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleSelectOption(optKey)}
                     aria-labelledby={`taste-option-${optKey}`}
-                    aria-describedby={`taste-context-${optKey}`}
+                    aria-describedby={`taste-context-${optKey}${currentIdx + 1 === domain.questions.length ? ' taste-final-note' : ''}`}
                     className="absolute inset-0 z-10 h-full w-full rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
                   />
                 </div>

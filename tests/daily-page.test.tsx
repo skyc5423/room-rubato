@@ -126,3 +126,20 @@ it('blocks only the immediate repeated pointer in a newly shown result', () => {
     expect(fire(1,156,421)).toEqual([0,0]);
   } finally { act(()=>view?.unmount()); }
 });
+
+it('makes same-day alternate answers findable without changing the default or recording again', () => {
+  const saved = () => ({timestamp:'2026-12-02T06:59:00Z', pulseId:DAILY_PULSE_QUESTIONS[5].id,phase1Choice:'A',phase2ChoiceAfterSocialProof:'B',phase1ResponseTimeMs:1100});
+  store.state.dailyShiftLog=[saved()];
+  let view:any;
+  try {
+    act(()=>{view=create(<Page/>);});
+    expect(JSON.stringify(view.toJSON())).toContain('처음 만나는 사람');
+    const link=view.root.findAllByType('button').find((b:any)=>b.children.join('').startsWith('오늘 남긴 답 보기:'));
+    expect(link.children.join('')).toContain(DAILY_PULSE_QUESTIONS[5].domainTitle);
+    expect(view.root.findAllByProps({'aria-pressed':false}).filter((b:any)=>JSON.stringify(b.props.children).includes('답변 완료'))).toHaveLength(1);
+    act(()=>link.props.onClick());
+    expect(JSON.stringify(view.toJSON())).toContain('가상 상황을 읽고 선택을 바꾸셨네요');
+    expect(view.root.findAllByType('button').some((b:any)=>b.children.join('').startsWith('오늘 남긴 답 보기:'))).toBe(false);
+    expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
+  }finally{act(()=>view?.unmount());}
+});

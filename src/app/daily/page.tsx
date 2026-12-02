@@ -77,6 +77,17 @@ export default function DailyPulsePage() {
   const { state, isHydrated, currentUserId, authUser, recordDailyPulseShift } = usePersonaStore();
   const [today, setToday] = useState(() => koreanDay(Date.now()));
   const earlierChoices = useMemo(() => recentDailyChoices(state.dailyShiftLog,today,knownDailyIds), [state.dailyShiftLog,today]);
+  const savedToday = useMemo(() => {
+    const byId = new Map<string, (typeof state.dailyShiftLog)[number]>();
+    for (const entry of state.dailyShiftLog) {
+      if (!knownDailyIds.has(entry.pulseId) || koreanDay(entry.timestamp) !== today) continue;
+      const previous = byId.get(entry.pulseId);
+      if (!previous || Date.parse(entry.timestamp) >= Date.parse(previous.timestamp)) byId.set(entry.pulseId, entry);
+    }
+    return byId;
+  }, [state.dailyShiftLog, today]);
+  const latestSaved = [...savedToday.values()].sort((a,b) => Date.parse(b.timestamp) - Date.parse(a.timestamp))[0];
+  const latestSavedIndex = latestSaved ? DAILY_PULSE_QUESTIONS.findIndex(question => question.id === latestSaved.pulseId) : -1;
   const [chosenQuestion, setChosenQuestion] = useState<{day:string; index:number}|null>(null);
   const questionIdx = chosenQuestion?.day === today ? chosenQuestion.index : rotatingDailyIndex(today, DAILY_PULSE_QUESTIONS.length);
   const [draftDay, setDraftDay] = useState(today);
@@ -110,7 +121,7 @@ export default function DailyPulsePage() {
     };
   }, [today]);
   // A completed pulse is persisted in the account/guest store, not component state.
-  const saved = state.dailyShiftLog.filter((entry) => entry.pulseId === pulse.id && koreanDay(entry.timestamp) === today).at(-1);
+  const saved = savedToday.get(pulse.id);
   const draftMatchesDay = draftDay === today;
   const phase = saved ? 'done' : draftMatchesDay ? draftPhase : 'phase1';
   const phase1Choice = saved?.phase1Choice ?? (draftMatchesDay ? draftPhase1Choice : null);
@@ -205,6 +216,12 @@ export default function DailyPulsePage() {
   return (
     <div onClickCapture={preventRepeatedPointer} className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
       {pageTitle}
+      {phase !== 'phase2' && latestSavedIndex >= 0 && latestSavedIndex !== questionIdx && (
+        <button type="button" onClick={() => handleSwitchQuestion(latestSavedIndex)}
+          className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2">
+          오늘 남긴 답 보기: {DAILY_PULSE_QUESTIONS[latestSavedIndex].domainTitle}
+        </button>
+      )}
       <section id="daily-exercise" className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
         <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
           가상 질문 · {pulse.dayLabel.replace('오늘의 질문 · ', '')}
@@ -319,7 +336,7 @@ export default function DailyPulsePage() {
                   : 'bg-[#FFF9EB] text-[#010D6E] border border-[#0042AF]/30 hover:border-[#0042AF]'
               }`}
             >
-              {q.domainTitle}
+              {q.domainTitle}{savedToday.has(q.id) && <span> · 답변 완료</span>}
             </button>
           ))}
         </div>
