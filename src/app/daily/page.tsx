@@ -336,7 +336,7 @@ export default function DailyPulsePage() {
                   : 'bg-[#FFF9EB] text-[#010D6E] border border-[#0042AF]/30 hover:border-[#0042AF]'
               }`}
             >
-              {q.domainTitle}{savedToday.has(q.id) && <span> · 답변 완료</span>}
+              {q.domainTitle}{savedToday.has(q.id) ? ' · 답변 완료' : ''}
             </button>
           ))}
         </div>
