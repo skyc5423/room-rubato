@@ -205,7 +205,7 @@ export function Navbar() {
 
   return (
     <header className="pointer-events-none relative sm:fixed top-0 left-0 right-0 z-30 px-3 sm:px-8 pt-3 sm:pt-5 pb-3 sm:pb-0">
-      <div className="max-w-[1520px] mx-auto flex flex-nowrap items-center justify-between gap-1.5 sm:flex-wrap sm:items-start lg:flex-nowrap sm:gap-4">
+      <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:items-start lg:flex-nowrap sm:gap-4">
         {/* Top-Left Brand Mark */}
         <Link
           href="/"
@@ -227,8 +227,8 @@ export function Navbar() {
         </Link>
 
         {/* Top-Right Clear Navigation + Auth Button */}
-        <div className="pointer-events-auto relative flex min-w-0 items-center gap-2">
-          <nav aria-label="주 메뉴" className="flex items-center justify-end gap-1 sm:flex-wrap sm:gap-2 sm:bg-[#FFF9EB]/95 sm:backdrop-blur-md sm:px-2.5 sm:py-1.5 sm:rounded-full sm:border sm:border-[#0042AF]/30 sm:shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)]">
+        <div className="pointer-events-auto relative flex max-w-full items-center gap-2">
+          <nav aria-label="주 메뉴" className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 sm:bg-[#FFF9EB]/95 sm:backdrop-blur-md sm:px-2.5 sm:py-1.5 sm:rounded-full sm:border sm:border-[#0042AF]/30 sm:shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)]">
             <Link
               href="/#room-stage"
               aria-current={pathname === '/' ? 'page' : undefined}
