@@ -3,6 +3,7 @@
 import React, {useId, useState} from 'react';
 import Link from 'next/link';
 import {ArtworkImage} from './ArtworkStudy';
+import {CopyActivityLink} from './CopyActivityLink';
 import {artworkDetails} from '@/lib/artwork-details';
 import {artworkStudies, type ArtworkStudyData} from '@/lib/artwork-studies';
 import type {ArtworkComparisonData} from '@/lib/artwork-comparisons';
@@ -77,6 +78,7 @@ export function ArtworkComparison({study}: {study: ArtworkComparisonData}) {
           관찰실에서 직접 비교하기 →
         </Link>
         <p className="mt-2 text-xs leading-5">관찰실을 열어도 기존 메모는 바뀌지 않아요.</p>
+        <div className="mt-4"><CopyActivityLink target={{comparison: study.slug}} /></div>
         <Link href="/compare" className={`${quietLink} mt-3`}>다른 작품 비교 보기</Link>
       </section>
     </div>

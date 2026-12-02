@@ -3,9 +3,11 @@
 import {useState} from 'react';
 const shareableLessons = new Set(['light','rhythm','space','contrast','context','complexity','perspective','syncopation']);
 
-type Target = {lesson: string} | {edition:'two-waves' | 'ragtime' | 'daily' | 'sign-order'};
+const shareableComparisons = new Set(['light-and-edges','gaze-and-frame']);
+type Target = {lesson: string} | {comparison: string} | {edition:'two-waves' | 'ragtime' | 'daily' | 'sign-order'};
 export function publicActivityURL(target:Target) {
   const base='https://room-rubato.vercel.app';
+  if('comparison' in target) return shareableComparisons.has(target.comparison) ? base+'/compare/'+target.comparison : base+'/compare';
   if(!('lesson' in target)) {
     if (target.edition === 'daily') return base+'/daily';
     if (target.edition === 'sign-order') return base+'/observe/sign-order';
@@ -23,8 +25,8 @@ export function CopyActivityLink({target}:{target:Target}) {
     catch {setStatus('manual');}
   }
   return <div className="text-sm">
-    <button type="button" onClick={copy} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{'edition' in target && target.edition === 'daily' ? '오늘의 질문 링크 복사' : '체험 링크 복사'}</button>
-    <p className="text-xs leading-5">{'edition' in target && target.edition === 'daily' ? '링크를 열면 그날의 질문이 보여요. 내 답은 공유되지 않아요.' : '내 답과 메모는 공유되지 않아요.'}</p>
+    <button type="button" onClick={copy} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{'edition' in target && target.edition === 'daily' ? '오늘의 질문 링크 복사' : 'comparison' in target ? '작품 비교 링크 복사' : '체험 링크 복사'}</button>
+    <p className="text-xs leading-5">{'edition' in target && target.edition === 'daily' ? '링크를 열면 그날의 질문이 보여요. 내 답은 공유되지 않아요.' : 'comparison' in target ? '작품 두 점을 보는 주소만 보내요.' : '내 답과 메모는 공유되지 않아요.'}</p>
     <p role="status" className="mt-1 text-xs leading-5">{status==='copied'?'링크를 복사했어요.':status==='manual'?'자동으로 복사하지 못했어요. 아래 주소를 직접 복사해 주세요.':''}</p>
     {status==='manual'&&<input aria-label="공개 체험 주소" className="mt-1 min-h-11 w-full rounded-lg border border-[#0042AF]/35 bg-white px-2 text-xs" readOnly value={url} onFocus={e=>e.currentTarget.select()}/>}
   </div>;
