@@ -3,11 +3,12 @@
 import {useState} from 'react';
 const shareableLessons = new Set(['light','rhythm','space','contrast','context','complexity','perspective','syncopation']);
 
-type Target = {lesson: string} | {edition:'two-waves' | 'ragtime' | 'daily'};
+type Target = {lesson: string} | {edition:'two-waves' | 'ragtime' | 'daily' | 'sign-order'};
 export function publicActivityURL(target:Target) {
   const base='https://room-rubato.vercel.app';
   if(!('lesson' in target)) {
     if (target.edition === 'daily') return base+'/daily';
+    if (target.edition === 'sign-order') return base+'/observe/sign-order';
     return target.edition === 'ragtime' ? base+'/observe/ragtime' : base+'/observe/two-waves';
   }
   if(!shareableLessons.has(target.lesson))return base+'/notes';
