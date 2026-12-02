@@ -1,4 +1,5 @@
 'use client';
+import {CopyActivityLink} from './CopyActivityLink';
 import {LessonBridges} from './LessonBridges';
 
 import {CinemaSequenceStudy} from './CinemaSequenceStudy';
@@ -265,6 +266,11 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
         {stage===2&&<>{pick('after')}{entry?.before&&entry?.after&&<p className="mt-4 rounded-xl bg-[#edf2ee] p-4 text-sm leading-6">{entry.before===entry.after?'같은 답을 골랐어요. 처음과 같은 이유인지, 다른 이유가 생겼는지 생각해 보세요.':'두 번의 답이 달라졌어요. 설명, 질문, 도식 설정 중 무엇이 달라졌는지 기록해 보세요. 성향이 바뀌었다는 뜻은 아닙니다.'}</p>}<label className="mt-5 block text-sm font-semibold" htmlFor="observation-memo">어디에 눈이 갔나요? <span className="font-normal">(선택)</span></label><textarea id="observation-memo" readOnly={reviewOnly} aria-readonly={reviewOnly} maxLength={1500} value={entry?.memo||''} onChange={e=>save(lesson.id,{memo:e.target.value})} placeholder="예: 막대보다 사이의 빈틈이 먼저 보였다. 방에 놓는다면 일정한 간격이 좋다." className="mt-2 min-h-28 w-full rounded-xl border border-[#0042AF]/65 bg-white p-3 text-sm leading-6 placeholder:text-[#010D6E]/70"/><button disabled={!entry?.after||reviewOnly||neutralBackground} className={`${button} mt-4 w-full bg-[#010D6E] text-white disabled:opacity-40`} onClick={()=>{if(!save(lesson.id,{...(draftEntry||{}),completedAt:persistedEntry?.completedAt||new Date().toISOString()},true))return;if(draftEntry)clearTabDraft();setDraftEntry(null);draftBase.current=null;setNotice('탐색 기록을 남겼어요. 아래에서 이어볼 단서를 골라보세요.');}}>{draftEntry?'수정한 기록 저장하기':'이번 탐색 마치기'}</button><p className="mt-3 text-sm" role="status">{notice}</p></>}
         </div>
       </div>
+      {reviewOnly&&stage===2&&ready&&<section aria-label="완료 후 다음 활동" className="mt-5 border-t border-[#0042AF]/20 pt-4">
+        <h2 className="text-lg font-semibold">다음에 해볼 것</h2>
+        {nextId?(()=>{const next=tasteLessons.find(item=>item.id===nextId);return next&&<button type="button" className={`${button} mb-2 mt-2 bg-[#0042AF] text-white`} onClick={()=>open(next)}>{next.title} →</button>;})():<button type="button" className={`${button} mb-2 mt-2`} onClick={()=>open(tasteLessons[0])}>첫 활동 다시 보기 →</button>}
+        <CopyActivityLink key={lesson.id} target={{lesson:lesson.id}} />
+      </section>}
       <details className="mt-5 border-y border-[#0042AF]/20 py-1"><summary className="min-h-11 cursor-pointer py-3 text-sm font-semibold">이 활동 기록 관리</summary>
         <p className="mt-1 text-sm leading-6">{lesson.subtitle}</p>
         <p className="mt-2 text-sm leading-6 text-[#4F5270]">선택과 메모는 {authUser?'현재 계정의':'게스트'} 기록으로 이 브라우저에 먼저 저장돼요.</p>

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import {CopyActivityLink} from '@/components/CopyActivityLink';
 
 const url = 'https://room-rubato.vercel.app/observe/two-waves';
 const title = '같은 파도, 다른 인상 | Room Rubato';
@@ -43,6 +44,7 @@ export default function TwoWaves() {
         <p><a className={quietLink} href="https://www.metmuseum.org/hubs/open-access" target="_blank" rel="noopener noreferrer">The Met Open Access · CC0 ↗<span className="sr-only"> 새 탭</span></a></p>
       </div>
     </details>
+    <div className="mt-4"><CopyActivityLink target={{edition:'two-waves'}}/></div>
     <Link href="/explore" className={`${quietLink} mt-4 text-sm`}>다른 콘텐츠 둘러보기</Link>
   </article>;
 }
