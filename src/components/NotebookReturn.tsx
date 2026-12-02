@@ -5,7 +5,7 @@ import {usePersonaStore} from '@/lib/persona-store';
 import {emptyJournal,journalKey,parseJournal} from '@/lib/taste-journal';
 import {notebookReturn} from '@/lib/notebook-return';
 const control='inline-flex min-h-11 items-center text-sm underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
-export function NotebookReturn({withArtworkPreview=false,roomLinkLabel='아래 방에서 분야별 취향 고르기 ↓'}:{withArtworkPreview?:boolean;roomLinkLabel?:string}={}){
+function useNotebookReturn(){
  const {authUser,isHydrated}=usePersonaStore();
  const owner=authUser?.userUuid||'guest';
  const [snapshot,setSnapshot]=useState<{owner:string;progress:ReturnType<typeof notebookReturn>}|null>(null);
@@ -23,6 +23,11 @@ export function NotebookReturn({withArtworkPreview=false,roomLinkLabel='아래 �
  },[owner,isHydrated]);
  const ready=isHydrated&&snapshot?.owner===owner;
  const progress=ready?snapshot.progress:null;
+ return {ready,unavailable,progress};
+}
+
+export function NotebookReturn({withArtworkPreview=false,roomLinkLabel='아래 방에서 분야별 취향 고르기 ↓'}:{withArtworkPreview?:boolean;roomLinkLabel?:string}={}){
+ const {ready,unavailable,progress}=useNotebookReturn();
  const target=progress?.target;
  const label=progress?.kind==='continue'?'멈춘 곳에서 이어보기':progress?.kind==='bookmark'?'저장해 둔 단서 다시 보기':'내 기록과 다시 보기';
  return <aside className="rounded-2xl border border-[#0042AF]/20 bg-white/70 p-5" aria-label="관찰실 시작과 이어보기">
@@ -31,4 +36,15 @@ export function NotebookReturn({withArtworkPreview=false,roomLinkLabel='아래 �
   <div className="mt-2 flex flex-col items-start">{(!withArtworkPreview||target)&&<Link href="/notes" className={control}>관찰실 전체 활동 보기 →</Link>}{target&&!withArtworkPreview&&<Link href="/compare" className={control}>두 작품 비교하며 새롭게 보기 →</Link>}<a href="#room-stage" className={control}>{roomLinkLabel}</a></div>
   <p className="mt-3 text-xs leading-5 text-[#010D6E]/70">{ready&&unavailable?'브라우저 기록을 읽지 못했어요. 활동은 계속 둘러볼 수 있어요.':!ready?'저장된 탐색을 확인하고 있어요.':'이 브라우저의 현재 사용자 기록을 기준으로 이어볼 활동을 보여줘요. 저장 범위와 관리 방법은 관찰실에서 확인할 수 있어요.'}</p>
  </aside>;
+}
+
+
+export function ExploreNotebookReturn(){
+ const {progress}=useNotebookReturn();
+ if(!progress?.target)return null;
+ const action=progress.kind==='continue'?'이어서 보기':progress.kind==='bookmark'?'저장해 둔 단서 보기':'완료한 기록 보기';
+ return <section aria-label="이 브라우저에 저장한 활동" className="my-4 flex flex-wrap items-baseline gap-x-3 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-4 py-2">
+  <p className="text-xs text-[#0042AF]">{action}</p>
+  <Link href={`/notes?lesson=${progress.target.id}`} className={`${control} font-semibold`}>{progress.target.title} <span aria-hidden="true">→</span></Link>
+ </section>;
 }

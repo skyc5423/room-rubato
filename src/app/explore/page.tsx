@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ExploreNotebookReturn } from '@/components/NotebookReturn';
 import { tasteLessons } from '@/lib/taste-lessons';
 import { artworkComparisons } from '@/lib/artwork-comparisons';
 
@@ -26,6 +27,7 @@ export default function ExplorePage(){
    <Link href="/notes?lesson=light" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0042AF] px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">명암 바꿔 보기 →</Link>
    <p className="mt-3 text-xs leading-6">로그인 없이 시작해요. 보기만 하면 활동 기록은 남지 않아요. 선택과 메모는 기본적으로 이 브라우저에 저장돼요.</p>
   </section>
+  <ExploreNotebookReturn />
   <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-4">
    <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 약 2분</p>
    <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
