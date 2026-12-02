@@ -205,19 +205,19 @@ export function Navbar() {
 
   return (
     <header className="pointer-events-none relative sm:fixed top-0 left-0 right-0 z-30 px-3 sm:px-8 pt-3 sm:pt-5 pb-3 sm:pb-0">
-      <div className="max-w-[1520px] mx-auto flex flex-wrap items-center justify-between gap-1.5 sm:items-start lg:flex-nowrap sm:gap-4">
+      <div className="max-w-[1520px] mx-auto flex flex-nowrap items-center justify-between gap-1.5 sm:flex-wrap sm:items-start lg:flex-nowrap sm:gap-4">
         {/* Top-Left Brand Mark */}
         <Link
           href="/"
-          className="pointer-events-auto group shrink-0 inline-flex items-center gap-1.5 bg-[#FFF9EB]/95 backdrop-blur-md px-2 py-2 sm:gap-3 sm:px-4 rounded-full border border-[#0042AF]/30 shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)] hover:border-[#0042AF] transition-all"
+          className="pointer-events-auto group shrink-0 inline-flex items-center gap-1 bg-[#FFF9EB]/95 backdrop-blur-md px-1.5 py-2 min-h-11 sm:gap-3 sm:px-4 rounded-full border border-[#0042AF]/30 shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)] hover:border-[#0042AF] transition-all"
         >
-          <span className="relative flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full border border-[#0042AF] bg-[#FEF1D0] text-[#0042AF] transition-transform duration-500 group-hover:rotate-45">
+          <span className="relative flex h-4 w-4 sm:h-6 sm:w-6 items-center justify-center rounded-full border border-[#0042AF] bg-[#FEF1D0] text-[#0042AF] transition-transform duration-500 group-hover:rotate-45">
             <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current">
               <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
             </svg>
           </span>
           <div className="flex items-baseline gap-2.5">
-            <span className="whitespace-nowrap font-display italic font-semibold text-[16px] sm:text-[23px] tracking-[-0.01em] text-[#010D6E] leading-none">
+            <span className="whitespace-nowrap font-display italic font-semibold text-[14px] sm:text-[23px] tracking-[-0.01em] text-[#010D6E] leading-none">
               Room Rubato
             </span>
             <span className="hidden xl:inline-block text-[12.5px] text-[#0042AF] font-medium">
@@ -227,7 +227,7 @@ export function Navbar() {
         </Link>
 
         {/* Top-Right Clear Navigation + Auth Button */}
-        <div className="pointer-events-auto relative flex max-w-full items-center gap-2">
+        <div className="pointer-events-auto relative flex min-w-0 max-w-full items-center gap-2">
           <nav aria-label="주 메뉴" className="flex min-w-0 flex-wrap items-center justify-end gap-1 sm:gap-2 sm:bg-[#FFF9EB]/95 sm:backdrop-blur-md sm:px-2.5 sm:py-1.5 sm:rounded-full sm:border sm:border-[#0042AF]/30 sm:shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)]">
             <Link
               href="/#room-stage"
