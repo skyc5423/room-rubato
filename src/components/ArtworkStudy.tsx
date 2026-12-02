@@ -15,15 +15,20 @@ export function ArtworkImage({ work, detail, detailView }: { work: ArtworkStudyD
     if (image?.complete) setStatus(image.naturalWidth > 0 ? 'loaded' : 'error');
   }, []);
 
-  return <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#eae6dc]" aria-busy={status === 'loading'}>
+  return <>
+  <div className="relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-2xl bg-[#eae6dc]" aria-busy={status === 'loading'}>
     <img ref={imageRef} src={work.image} alt={detail&&detailView?detailView.alt:`${work.alt}${detail ? ' · 부분 확대 보기' : ''}`} width="600" height="450" loading="lazy"
-      onLoad={() => setStatus('loaded')} onError={() => setStatus('error')} aria-hidden={status !== 'loaded'}
+      onLoad={() => setStatus('loaded')} onError={() => setStatus('error')} aria-hidden={status === 'error'} data-show-without-js
       className={`h-full w-full ${detail ? 'object-cover' : 'object-contain'}`}
       style={{ visibility: status === 'loaded' ? 'visible' : 'hidden', ...(detail&&detailView?{position:'absolute',maxWidth:'none',width:`${detailView.crop.sourceWidth/detailView.crop.width*100}%`,height:`${detailView.crop.sourceHeight/detailView.crop.height*100}%`,left:`${-detailView.crop.x/detailView.crop.width*100}%`,top:`${-detailView.crop.y/detailView.crop.height*100}%`}:detail ? { transform: 'scale(1.6)', transformOrigin: work.position } : {}) }}/>
-    {status !== 'loaded' && <p role="status" className="absolute inset-0 flex items-center justify-center px-6 text-center text-sm leading-6">
-      {status === 'loading' ? '작품 이미지를 불러오는 중이에요.' : '이미지를 불러오지 못했어요. 아래 ‘이미지 크게 열기’에서 다시 확인해 주세요.'}
+    {status !== 'loaded' && <p role="status" data-requires-js className="absolute inset-0 flex items-center justify-center px-3 text-center text-sm leading-6">
+      {status === 'loading' ? '작품 이미지를 불러오는 중이에요.' : '이미지를 불러오지 못했어요.'}
     </p>}
-  </div>;
+  </div>
+  {status==='error' && <a href={work.sourceUrl} className="mt-1 inline-flex min-h-11 items-center text-xs font-semibold underline underline-offset-4 focus-visible:outline focus-visible:outline-2" target="_blank" rel="noopener noreferrer">
+    미술관에서 작품 열기 ↗<span className="sr-only">: {work.titleKo}, 새 탭</span>
+  </a>}
+  </>;
 }
 
 /** Institutional facts and editorial interpretation deliberately remain separate. */

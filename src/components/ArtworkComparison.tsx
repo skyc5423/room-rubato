@@ -43,7 +43,7 @@ export function ArtworkComparison({study}: {study: ArtworkComparisonData}) {
         <button
           type="button"
           className={`${control} mt-4 border border-[#0042AF]/30 bg-white`}
-          aria-expanded={revealed}
+          data-requires-js aria-expanded={revealed}
           aria-controls="comparison-context"
           onClick={() => setRevealed(value => !value)}
         >
@@ -103,7 +103,7 @@ function ComparisonArtwork({work, letter}: {work: ArtworkStudyData; letter: stri
             type="button"
             className={`${control} mt-2 w-full justify-center border border-[#0042AF]/30 px-2 text-center sm:w-auto sm:px-4`}
             aria-label={`${detail ? "전체 보기" : "부분 확대"}: ${work.titleKo} (${view.label})`}
-            aria-pressed={detail}
+            data-requires-js aria-pressed={detail}
             aria-controls={imageId}
             onClick={() => setDetail(value => !value)}
           >{detail ? '전체 보기' : '부분 확대'}</button>

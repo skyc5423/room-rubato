@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import {WaveArtworkImage} from '@/components/WaveArtworkImage';
 import {CopyActivityLink} from '@/components/CopyActivityLink';
 
 const url = 'https://room-rubato.vercel.app/observe/two-waves';
@@ -22,7 +23,7 @@ export default function TwoWaves() {
     <p className="mt-3 text-sm leading-6 sm:text-base">두 판에서 후지산부터 찾아보세요. 산을 둘러싼 하늘은 어느 쪽이 더 밝게 보이나요?</p>
     <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-6">
       {impressions.map((work, index) => <figure key={work.id} className="min-w-0">
-        <img src={`/artworks/met-${work.id}.jpg`} width={work.width} height={work.height} alt={work.alt} className="block h-auto w-full border border-[#0042AF]/20" />
+        <WaveArtworkImage src={`/artworks/met-${work.id}.jpg`} width={work.width} height={work.height} alt={work.alt} sourceUrl={`https://www.metmuseum.org/art/collection/search/${work.id}`} />
         <figcaption className="mt-1 text-sm font-semibold">{index===0?'A판':'B판'}</figcaption>
         <a href={`/artworks/met-${work.id}.jpg`} className={`${quietLink} text-xs sm:text-sm`}>그림 크게 보기<span className="sr-only">: {index===0?'A판':'B판'}</span></a>
       </figure>)}

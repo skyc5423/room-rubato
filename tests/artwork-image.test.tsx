@@ -17,7 +17,8 @@ describe('artwork image transitions', () => {
   it('hides the image behind a loading status until the selected artwork loads', () => {
     mount();
     expect(image().props.style.visibility).toBe('hidden');
-    expect(image().props['aria-hidden']).toBe(true);
+    expect(image().props['aria-hidden']).toBe(false);
+    expect(image().props['data-show-without-js']).toBe(true);
     expect(renderer.root.findByProps({ role: 'status' }).children.join('')).toContain('불러오는 중');
     expect(renderer.root.findByProps({ 'aria-busy': true })).toBeDefined();
     act(() => image().props.onLoad());
@@ -59,6 +60,7 @@ describe('artwork image transitions', () => {
     expect(image().props.style.visibility).toBe('hidden');
     expect(renderer.root.findByProps({ 'aria-busy': false })).toBeDefined();
     expect(renderer.root.findByProps({ role: 'status' }).children.join('')).toContain('불러오지 못했어요');
+    expect(renderer.root.findAllByType('a').some(a=>a.children.includes('미술관에서 작품 열기 ↗')&&a.props.href===works[0].sourceUrl)).toBe(true);
     select(works[1].titleKo);
     expect(renderer.root.findByProps({ role: 'status' }).children.join('')).toContain('불러오는 중');
     act(() => image().props.onLoad());
