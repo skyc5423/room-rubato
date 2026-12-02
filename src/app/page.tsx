@@ -94,6 +94,7 @@ export default function HomePage() {
 
   // Predict tastes in unplayed domains based on completed ones
   const bridgedUnplayed = useMemo(() => {
+    if (!completedDomainIds.length) return [];
     return unplayedDomains
       .map((domain) => {
         const pred = predictUnplayedDomainPhenotype(
@@ -109,7 +110,7 @@ export default function HomePage() {
         };
       })
       .sort((a, b) => b.heuristicScore - a.heuristicScore);
-  }, [unplayedDomains, state.layer3Vector, state.completedDomains]);
+  }, [unplayedDomains, state.layer3Vector, state.completedDomains, completedDomainIds.length]);
 
   // Info card when hovering an object in the room
   const hoveredContext = useMemo(() => {
@@ -130,19 +131,17 @@ export default function HomePage() {
         body: matched?.summary??'현재 목록에서 저장된 유형을 찾지 못했어요. 기록을 열어 저장된 점수와 선택을 확인해 보세요.',
       };
     } else {
-      const pred = predictUnplayedDomainPhenotype(
-        domain,
-        state.layer3Vector,
-        state.completedDomains
-      );
+      const pred = completedDomainIds.length > 0
+        ? predictUnplayedDomainPhenotype(domain, state.layer3Vector, state.completedDomains)
+        : null;
       return {
         isCompleted: false,
         domain,
         roomObj,
-        headline: completedDomainIds.length > 0 ? `살펴볼 스타일: ${pred.predictedPhenotype.name}` : `${domain.shortTitle} 살펴보기`,
+        headline: completedDomainIds.length > 0 ? `살펴볼 스타일: ${pred?.predictedPhenotype.name}` : `${domain.shortTitle} 살펴보기`,
         body:
           completedDomainIds.length > 0
-            ? pred.bridgeExplanation
+            ? pred?.bridgeExplanation
             : roomObj.emptyWhisper,
       };
     }
@@ -779,13 +778,14 @@ export default function HomePage() {
         <NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" />
       </div>
 
-      {/* =====================================================================
-          SCENE 2: TASTE CONNECTION SPREAD (KNOWN -> UNKNOWN)
-         ===================================================================== */}
-      <section
-        id="threads-spread"
-        className="relative py-20 sm:py-24 px-5 sm:px-8 max-w-[1360px] mx-auto"
-      >
+      <section id="threads-spread" className="relative mx-auto max-w-[1360px] px-5 py-10 sm:px-8 sm:py-16">
+        {!isHydrated ? <p role="status" className="text-sm">저장된 선택을 확인하고 있어요.</p> : completedDomainIds.length === 0 ? (
+          <div className="max-w-xl rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
+            <h2 className="font-editorial text-xl text-[#010D6E]">내 선택 기록</h2>
+            <p className="mt-2 text-sm leading-6 text-[#010D6E]">아직 완료한 분야가 없어요. 한 분야를 마치면 여기에 결과가 보여요.</p>
+            <a href="#taste-fields" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2">분야 고르기 →</a>
+          </div>
+        ) : <>
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-10">
           <div>
             <p className="text-[13px] font-bold text-[#0042AF] mb-1.5">
@@ -796,7 +796,7 @@ export default function HomePage() {
             </h2>
           </div>
           <p className="text-[14px] text-[#010D6E]/80 max-w-[460px]">
-            {completedDomainIds.length > 0 ? '앞에서 고른 색감·질감과 연결해 다른 분야의 스타일을 골라봤어요. 분야가 달라지면 취향도 다를 수 있으니, 직접 비교해 보세요.' : '아직 응답이 없어 취향을 요약하지 않았어요. 궁금한 분야 하나부터 골라보세요.'}
+            앞에서 고른 색감·질감과 연결해 다른 분야의 스타일을 골라봤어요. 분야가 달라지면 취향도 다를 수 있으니, 직접 비교해 보세요.
           </p>
         </div>
 
@@ -820,12 +820,12 @@ export default function HomePage() {
               </div>
 
               <h3 className="font-editorial text-[20px] sm:text-[22px] text-[#010D6E] leading-snug mb-4">
-                {completedDomainIds.length > 0 ? '이번 선택에서 보이는 특징' : '아직 완료한 분야가 없어요'}
+                이번 선택에서 보이는 특징
               </h3>
 
               <div className="space-y-2 mb-7 text-[14px] text-[#010D6E]/85 leading-[1.7] bg-[#FEF1D0]/55 rounded-2xl p-5 border border-[#0042AF]/20">
                 {roomCommonTraits.length === 0 && (
-                  <p>{completedDomainIds.length === 0 ? '답변을 마치면 여기에 선택 기록을 정리해 드려요.' : '현재 응답만으로는 한 방향의 특징을 요약하기 어려워요. 이것도 자연스러운 결과예요.'}</p>
+                  <p>현재 응답만으로는 한 방향의 특징을 요약하기 어려워요.</p>
                 )}
                 <ul className="space-y-2">
                   {roomCommonTraits.map((line, idx) => (
@@ -903,7 +903,7 @@ export default function HomePage() {
               </div>
 
               <h3 className="font-editorial text-[20px] sm:text-[22px] text-[#010D6E] leading-snug mb-2">
-                {completedDomainIds.length > 0 ? '내 선택과 연결해 제안하는 스타일' : '여기서 시작해 보세요'}
+                내 선택과 연결해 제안하는 스타일
               </h3>
               <p className="text-[13.5px] text-[#010D6E]/75 mb-6">
                 분야별 질문에 답하며 어떤 스타일이 마음에 드는지 비교해 보세요.
@@ -935,7 +935,7 @@ export default function HomePage() {
                       </div>
 
                       <p className="font-editorial text-[15.5px] text-[#010D6E] mb-1.5">
-                        {completedDomainIds.length > 0 ? `살펴볼 스타일: 「${item.predictedPhenotype.name}」` : `${item.domain.shortTitle}의 다양한 스타일`}
+                        {`살펴볼 스타일: 「${item.predictedPhenotype.name}」`}
                       </p>
 
                       <p className="text-[13px] text-[#010D6E]/80 leading-[1.6] mb-3">
@@ -969,7 +969,11 @@ export default function HomePage() {
             </div>
           </div>
         </div>
-        <div className="mt-6 flex justify-end"><SurveyResetControl className="text-sm text-[#0042AF] underline underline-offset-4"/></div>
+        </>}
+        <details className="mt-5 w-fit text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 text-[#0042AF] underline underline-offset-4">기록 관리</summary>
+          <SurveyResetControl className="min-h-11 text-sm text-[#0042AF] underline underline-offset-4"/>
+        </details>
       </section>
 
     </div>
