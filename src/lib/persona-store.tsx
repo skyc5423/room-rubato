@@ -96,6 +96,7 @@ interface PersonaContextValue {
 
 // Never reuse the legacy shared key: it may contain another account's data.
 const STORAGE_KEY = 'room_rubato_guest_state_v4';
+const GUEST_STORAGE_ERROR = '이 브라우저에 기록을 저장하지 못했어요. 탭을 닫기 전에 다시 시도하거나 기록을 내려받아 주세요.';
 const CONSENT_KEY = PENDING_AUTH_CONSENT_KEY;
 const CONSENT_VERSION = '2026-11-10';
 const AUTH_SESSION_KEY = 'room_rubato_auth_session_v3';
@@ -386,8 +387,10 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     if (!isHydrated || paused.current) return;
     if (!authUser) {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-      catch { setSyncError('브라우저 저장 공간에 저장하지 못했습니다.'); }
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        setSyncError(previous => previous === GUEST_STORAGE_ERROR ? null : previous);
+      } catch { setSyncError(GUEST_STORAGE_ERROR); }
       return;
     }
     const sb = supabase;
@@ -521,7 +524,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 
   const retrySync = () => {
     if (!isHydrated) { setReloadToken(v => v + 1); return; }
-    if (!CAS_ENABLED) { setState(previous => ({ ...previous })); return; }
+    if (!authUser || !CAS_ENABLED) { setState(previous => ({ ...previous })); return; }
     if (syncConflict || !supabase || !authUser) return;
     const pending = pendingWrite.current;
     if (!pending) { blocked.current = false; setState(previous => ({ ...previous })); return; }
