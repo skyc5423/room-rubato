@@ -12,6 +12,7 @@ export function StreamListening() {
   const generation = useRef(0);
   const [playing, setPlaying] = useState<StreamPattern | null>(null);
   const [status, setStatus] = useState('');
+  const [ready, setReady] = useState(false);
   const release = useCallback(() => {
     generation.current++;
     if (timer.current !== null) clearTimeout(timer.current);
@@ -22,6 +23,7 @@ export function StreamListening() {
   }, []);
 
   useEffect(() => {
+    setReady(true);
     const onHide = () => {
       release();
       setPlaying(null);
@@ -38,6 +40,7 @@ export function StreamListening() {
   }
 
   async function play(pattern: StreamPattern) {
+    if (!ready) return;
     release();
     setPlaying(pattern);
     setStatus(`${label[pattern]} 소리를 준비하고 있어요.`);
@@ -83,10 +86,10 @@ export function StreamListening() {
     <h2 id="stream-listen" className="text-lg font-semibold">A와 B를 차례로 들어 보세요</h2>
     <p className="mt-1 text-sm leading-6">볼륨을 낮추고 들어 보세요. 두 소리 모두 약 8초예요.</p>
     <div className="mt-3 flex flex-wrap gap-2">
-      {(['close','far'] as const).map(pattern => <button className={`${buttonClass} ${playing===pattern?'bg-[#0042AF] text-white':'bg-white'}`} key={pattern} type="button" aria-pressed={playing===pattern} onClick={()=>void play(pattern)}>{label[pattern]} 듣기</button>)}
+      {(['close','far'] as const).map(pattern => <button className={`${buttonClass} ${playing===pattern?'bg-[#0042AF] text-white':'bg-white'} disabled:opacity-55`} key={pattern} type="button" aria-pressed={playing===pattern} disabled={!ready} onClick={()=>void play(pattern)}>{label[pattern]} 듣기</button>)}
       <button type="button" className={`${buttonClass} aria-disabled:opacity-45`} aria-disabled={!playing} onClick={()=>{if(playing)stop('재생을 멈췄어요.');}}>정지</button>
     </div>
-    <p role="status" className="mt-2 min-h-6 text-sm">{status}</p>
+    <p role="status" className="mt-2 min-h-6 text-sm">{ready ? status : '소리를 준비하고 있어요.'}</p>
     <details className="mt-2 text-sm leading-6">
       <summary className="min-h-11 cursor-pointer py-2 underline underline-offset-4 focus-visible:outline focus-visible:outline-offset-2">소리 없이 비교하기</summary>
       <p>A와 B는 똑같이 높은 음, 낮은 음, 높은 음, 쉼을 반복해요. A에선 두 음의 높이가 가까워요. B에서는 가운데 음만 더 낮아요.</p>
