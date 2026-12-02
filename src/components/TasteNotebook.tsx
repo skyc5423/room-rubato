@@ -60,6 +60,7 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
     ) } };
   }
   const hadLesson = useRef(false);
+  const initialRouteFocusPending = useRef(!!allowlistedLesson(initialLesson));
   useEffect(()=>{
     if (!isHydrated) return;
     unsavedJournal.current.clear();
@@ -75,9 +76,26 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
   useEffect(() => {
     if(!ready)return;
     if(selected){
+      const initialRoute = initialRouteFocusPending.current;
+      initialRouteFocusPending.current = false;
+      hadLesson.current=true;
+      // The server already shows the lesson. Do not interrupt a reader who scrolled,
+      // used the keyboard or followed an anchor before the client was ready.
+      const focused = typeof document==='undefined' ? null : document.activeElement;
+      const hasUserFocus = focused && focused !== document.body &&
+        focused !== document.documentElement && focused !== lessonHeading.current;
+      const anchor = window.location?.hash;
+      if(initialRoute && hasUserFocus)return;
+      if(initialRoute && anchor){
+        // The native jump can happen before the diagram has its final layout.
+        if(anchor==='#notebook-storage'){
+          document.getElementById('notebook-storage')?.scrollIntoView?.({block:'start',behavior:'instant'});
+        }
+        return;
+      }
+      if(initialRoute && window.scrollY > 0)return;
       lessonHeading.current?.focus({preventScroll:true});
       lessonHeading.current?.scrollIntoView?.({block:'start',behavior:'instant'});
-      hadLesson.current=true;
     }else if(hadLesson.current){
       notebookHeading.current?.focus({preventScroll:true});
       notebookHeading.current?.scrollIntoView?.({block:'start',behavior:'instant'});

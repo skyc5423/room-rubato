@@ -358,7 +358,7 @@ it('keeps cinema sequence navigation separate from notebook answers and resets o
 describe('notebook URL history',()=>{
   function historyAt(path='/notes?lesson=light'){
     const listeners=new Set<()=>void>();let stack=[`https://room-rubato.test${path}`],index=0;
-    const location={href:stack[0]};const state={__NA:true,__PRIVATE_NEXTJS_INTERNALS_TREE:'preserved',custom:'kept'};let canonical=location.href;
+    const location={href:stack[0],get hash(){return new URL(this.href).hash;}};const state={__NA:true,__PRIVATE_NEXTJS_INTERNALS_TREE:'preserved',custom:'kept'};let canonical=location.href;
     const integrate=(data:Record<string,unknown>,url:string)=>{if(!data.__NA&&!data._N){canonical=url;Object.assign(data,{__NA:true,__PRIVATE_NEXTJS_INTERNALS_TREE:state.__PRIVATE_NEXTJS_INTERNALS_TREE});}};
     const history={state,pushState:vi.fn((_s:Record<string,unknown>,_t:string,url:string)=>{integrate(_s,url);stack=stack.slice(0,index+1);stack.push(url);index++;location.href=url;}),replaceState:vi.fn((_s:Record<string,unknown>,_t:string,url:string)=>{integrate(_s,url);stack[index]=url;location.href=url;})};
     vi.stubGlobal('window',{location,history,confirm:vi.fn(()=>false),addEventListener:(name:string,fn:()=>void)=>{if(name==='popstate')listeners.add(fn);},removeEventListener:(name:string,fn:()=>void)=>{if(name==='popstate')listeners.delete(fn);}});
@@ -414,6 +414,19 @@ describe('notebook URL history',()=>{
     historyAt();const focus=vi.fn(),scrollIntoView=vi.fn();let view:ReactTestRenderer;
     act(()=>{view=create(<TasteNotebook initialLesson="light"/>,{createNodeMock:node=>node.type==='h1'?{focus,scrollIntoView}:null});});
     expect(focus).toHaveBeenCalledWith({preventScroll:true});expect(scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});act(()=>view!.unmount());
+  });
+  it.each(['scroll','keyboard','anchor'])('preserves initial reader navigation while loading the journal (%s)',kind=>{
+    historyAt(kind==='anchor'?'/notes?lesson=light#notebook-storage':undefined);
+    const body={}, link={}, scrollToStorage=vi.fn();
+    vi.stubGlobal('document',{body,documentElement:{},activeElement:kind==='keyboard'?link:body,getElementById:()=>({scrollIntoView:scrollToStorage})});
+    Object.defineProperty(window,'scrollY',{value:kind==='scroll'?425:0,configurable:true});
+    const focus=vi.fn(),scrollIntoView=vi.fn();let view:ReactTestRenderer;
+    act(()=>{view=create(<TasteNotebook initialLesson="light"/>,{createNodeMock:node=>node.type==='h1'?{focus,scrollIntoView}:null});});
+    expect(focus).not.toHaveBeenCalled();expect(scrollIntoView).not.toHaveBeenCalled();
+    expect(scrollToStorage).toHaveBeenCalledTimes(kind==='anchor'?1:0);
+    act(()=>button(view!,'목록으로').props.onClick());
+    expect(focus).toHaveBeenCalledWith({preventScroll:true});expect(scrollIntoView).toHaveBeenCalledWith({block:'start',behavior:'instant'});
+    act(()=>view!.unmount());
   });
   it('normalizes invalid lessons to list and preserves unrelated URL context',()=>{
     const h=historyAt('/notes?lesson=not-real&from=compare#notebook-storage');let view:ReactTestRenderer;act(()=>{view=create(<TasteNotebook initialLesson="not-real"/>);});
