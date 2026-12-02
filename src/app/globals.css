@@ -1120,6 +1120,13 @@ body {
   line-height: 1.65;
 }
 
+/* The two public entry routes keep the editorial faces but let the device
+   paint body text without downloading the Wanted Sans subsets first. */
+body:has([data-explore]),
+body:has([data-note-entry]) {
+  font-family: -apple-system, BlinkMacSystemFont, system-ui, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+}
+
 h1, h2, h3, h4, p, span, div, button, a, li {
   word-break: keep-all;
   overflow-wrap: break-word;
