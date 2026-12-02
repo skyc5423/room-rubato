@@ -6,6 +6,7 @@ const shareableLessons = new Set(['light','rhythm','space','contrast','context',
 const shareableComparisons = new Set(['light-and-edges','gaze-and-frame']);
 const editorialPaths = {
   'two-waves': '/observe/two-waves',
+  'two-tones': '/observe/two-tones',
   ragtime: '/observe/ragtime',
   daily: '/daily',
   'sign-order': '/observe/sign-order',
