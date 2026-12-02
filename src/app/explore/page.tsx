@@ -8,7 +8,7 @@ const description = '같은 파도의 두 인쇄본을 비교하고, 빛과 리�
 const url = 'https://room-rubato.vercel.app/explore';
 
 export const metadata: Metadata = {
-  title, description, alternates: { canonical: url },
+  title, description, alternates: { canonical: url, types: { 'application/rss+xml': '/observations.xml' } },
   openGraph: { title, description, url, type: 'website', locale: 'ko_KR', siteName: 'Room Rubato',
     images: [{ url: '/artworks/met-45434.jpg', width: 600, height: 403, alt: '호쿠사이의 가나가와 해변의 높은 파도 아래' }] },
 };
@@ -58,6 +58,11 @@ export default function ExplorePage(){
    <article className={`${cardStyle} mt-5 max-w-3xl`}><p className="text-xs text-[#0042AF]">안내문 두 장 · 저장 없음</p><h3 className="mt-3 text-xl font-semibold">우산 안내문, 무엇을 먼저 쓸까요?</h3><p className="my-4 text-sm leading-6">비 오는 날 전시관에 붙일 쪽지예요. 같은 두 문장을 순서만 바꿔 읽어 보세요.</p><Link data-explore-destination href="/observe/sign-order" className={linkStyle}>두 안내문 나란히 읽기 →</Link></article>
    <article className={`${cardStyle} mt-5 max-w-3xl`}><p className="text-xs text-[#0042AF]">가상 예문 3개 · 저장 없음</p><h3 className="mt-3 text-xl font-semibold">풍미의 언어</h3><p className="my-4 text-sm leading-6">‘고소하다’, ‘산뜻하다’, ‘알싸하다’. 무엇을 느꼈다는 말인지, 좋다는 평가인지 나누어 읽어보세요. 식품이나 향 제품을 준비할 필요는 없어요.</p><Link data-explore-destination href="/observe/flavor" className={linkStyle}>감각과 평가 나눠 읽기 →</Link></article>
    <article className={`${cardStyle} mt-5 max-w-3xl`}><p className="text-xs text-[#0042AF]">패션 · 섬유와 짜임 · 저장 없음</p><h3 className="mt-3 text-xl font-semibold">실크와 새틴은 같은 종류의 말일까요?</h3><p className="my-4 text-sm leading-6">무엇으로 만들었는지와 어떻게 짰는지를 나눠보세요. 가상 옷감 설명과 직접 만든 도식으로 살펴봅니다. 실제 원단이나 구매는 필요 없어요.</p><Link data-explore-destination href="/observe/fibre-weave" className={linkStyle}>섬유와 짜임 나눠 보기 →</Link></article>
+  </section>
+  <section className="border-t border-[#0042AF]/25 py-4" aria-labelledby="observe-news">
+   <h2 id="observe-news" className="text-lg font-semibold">새 관찰을 놓치지 않으려면</h2>
+   <p className="mt-1 max-w-xl text-sm leading-6">아래 주소를 RSS 리더에 추가해 새 관찰을 읽을 수 있어요. 루바토에 가입하거나 이메일을 남길 필요는 없어요.</p>
+   <a href="/observations.xml" className={`${linkStyle} mt-1 text-sm`}>관찰 소식 RSS 주소 열기 →</a>
   </section>
   <details className="border-t border-[#0042AF]/25 py-4">
    <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">지난 관찰 01 보기</summary>
