@@ -87,7 +87,7 @@ export default function ExplorePage(){
    <p className="mt-4 max-w-3xl text-xs leading-6">이 세 화면은 선택이나 완료 기록을 저장하지 않아요. 다음에 돌아오고 싶다면 이 페이지를 브라우저에 북마크해 두세요. 다시 볼 때는 첫 옷감 설명에서 ‘설명에 없는 정보는 무엇일까?’를 찾아봐도 좋아요.</p>
   </section>
   </details>
-  <section aria-labelledby="survey-door-title" className="border-t border-[#0042AF]/25 py-7"><h2 id="survey-door-title" className="text-xl font-semibold">내 선택부터 살펴보고 싶다면</h2><p className="mt-3 max-w-3xl text-sm leading-6">방의 물건에서 12개 분야의 질문을 열 수 있어요. 완료한 응답은 기기 또는 로그인 계정에 저장됩니다. 결과는 정해진 가중치로 요약한 것으로, 심리 검사나 진단이 아닙니다.</p><div className="mt-3 flex flex-wrap gap-x-6"><Link href="/#room-stage" className={linkStyle}>방에서 분야 고르기 →</Link><Link href="/#threads-spread" className={linkStyle}>분야 사이의 취향 연결 보기 →</Link></div></section>
+  <section aria-labelledby="survey-door-title" className="border-t border-[#0042AF]/25 py-7"><h2 id="survey-door-title" className="text-xl font-semibold">내 선택부터 살펴보고 싶다면</h2><p className="mt-3 max-w-3xl text-sm leading-6">방의 물건에서 12개 분야의 질문을 열 수 있어요. 로그인하지 않으면 완료한 응답은 이 브라우저에 남아요. 결과는 답변을 요약한 것이며 심리 검사나 진단이 아니에요.</p><div className="mt-3 flex flex-wrap gap-x-6"><Link href="/#room-stage" className={linkStyle}>방에서 분야 고르기 →</Link><Link href="/#threads-spread" className={linkStyle}>분야 사이의 취향 연결 보기 →</Link></div></section>
   <aside className="mt-4 rounded-2xl border border-[#0042AF]/25 p-5 text-sm leading-6"><p>마음에 드는 활동 하나만 골라도 충분해요.</p><Link className={`${linkStyle} mt-2`} href="/privacy">기록의 저장·삭제 범위 확인하기 →</Link></aside>
  </div>;
 }
