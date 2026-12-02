@@ -26,22 +26,6 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-screen flex flex-col bg-[#FEF1D0] text-[#010D6E] antialiased relative overflow-x-hidden">
-        {/* Warm paper grain texture overlay */}
-        <svg
-          className="pointer-events-none fixed inset-0 z-40 h-full w-full opacity-[0.04] mix-blend-multiply"
-          aria-hidden="true"
-        >
-          <filter id="warm-paper-noise">
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.82"
-              numOctaves="3"
-              stitchTiles="stitch"
-            />
-          </filter>
-          <rect width="100%" height="100%" filter="url(#warm-paper-noise)" />
-        </svg>
-
         <a href="#main-content" className="skip-link">본문으로 바로가기</a>
         <PersonaProvider>
           <Navbar />

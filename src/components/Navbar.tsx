@@ -273,7 +273,7 @@ export function Navbar() {
                   : 'text-[#0042AF]/80 hover:text-[#010D6E]'
               }`}
             >
-              내 취향 요약
+              내 취향 기록
             </Link>
 
 
@@ -336,6 +336,7 @@ export function Navbar() {
                 </button>
               </div>
 
+              <Link href="/research" onClick={dismissAuthPanel} className="mr-4 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">내 취향 기록 보기</Link>
               <Link href="/privacy" onClick={dismissAuthPanel} className="mb-3 inline-flex min-h-11 items-center text-sm underline">데이터 저장·삭제 범위 보기</Link>
 
               <p className="mb-4 text-xs leading-5 text-[#0042AF]/80">성별·연령대·직군은 새로 입력받지 않습니다. 응답과 메모는 본인의 서비스 이용에만 사용하며 연구·서비스 개선에는 사용하지 않습니다.</p>

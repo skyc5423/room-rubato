@@ -12,7 +12,6 @@ import Link from 'next/link';
 import {
   ALL_MASTER_DOMAINS,
   getDomainBySlug,
-  predictUnplayedDomainPhenotype,
 } from '@/lib/domains-index';
 import { usePersonaStore } from '@/lib/persona-store';
 import { getRoomObjectBySlug } from '@/lib/room-objects';
@@ -40,10 +39,16 @@ export default function DomainDetailPage() {
 
   const questionStartRef = useRef<number>(Date.now());
   const selectingRef = useRef(false);
+  const nextFocus = useRef(false);
+  const stepRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     questionStartRef.current = Date.now();
     selectingRef.current = false;
+    if (nextFocus.current) {
+      nextFocus.current = false;
+      stepRef.current?.focus();
+    }
   }, [currentIdx, viewMode, params.slug]);
 
   useEffect(() => {
@@ -78,6 +83,7 @@ export default function DomainDetailPage() {
   const handleSelectOption = (choice: 'A' | 'B') => {
     if (!isHydrated || selectingRef.current || !currentQuestion || answers.length >= domain.questions.length) return;
     selectingRef.current = true;
+    nextFocus.current = true;
     const elapsed = Math.max(250, Date.now() - questionStartRef.current);
     const updated = [
       ...answers,
@@ -108,35 +114,40 @@ export default function DomainDetailPage() {
       )
     : undefined;
 
-  const nextUnplayedDomains = ALL_MASTER_DOMAINS.filter(
-    (d) => d.id !== domain.id && !state.completedDomains[d.id]
-  ).slice(0, 3);
+  const nextDomain = ALL_MASTER_DOMAINS.find(
+    (item) => item.id !== domain.id && !state.completedDomains[item.id]
+  );
 
   return (
-    <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20">
-      <div className="flex items-center justify-between mb-6">
-        <Link href="/" className="btn-cream px-4 py-2 text-[13px]">
-          <span>←</span>
-          <span>방 화면으로 돌아가기</span>
+    <div className="max-w-[980px] mx-auto px-4 pt-6 sm:pt-28 pb-20 sm:px-6">
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 sm:mb-6">
+        <Link href={showResultView ? '/research' : '/#room-stage'} className="inline-flex min-h-11 items-center text-sm text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+          {showResultView ? '← 내 취향 기록' : '← 방으로 돌아가기'}
         </Link>
 
         {showResultView ? (
           <button
             type="button"
             onClick={() => {
+              nextFocus.current = true;
               setAnswers([]);
               setCurrentIdx(0);
               setViewMode('questions');
             }}
-            className="btn-cream px-4 py-2 text-[13px]"
+            className="btn-cream min-h-11 px-3 py-2 text-sm"
           >
             <span>질문 다시 선택하기</span>
           </button>
         ) : existingCompletion ? (
           <button
             type="button"
-            onClick={() => setViewMode('result')}
-            className="btn-cream px-4 py-2 text-[13px]"
+            onClick={() => {
+              nextFocus.current = true;
+              setAnswers([]);
+              setCurrentIdx(0);
+              setViewMode('result');
+            }}
+            className="btn-cream min-h-11 px-3 py-2 text-sm"
           >
             <span>이전 결과 보기 →</span>
           </button>
@@ -144,11 +155,11 @@ export default function DomainDetailPage() {
       </div>
 
       {!showResultView ? (
-        <div className="paper-sheet rounded-3xl p-6 md:p-9">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 mb-6 border-b border-[#0042AF]/15">
+        <div className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-6 md:p-9">
+          <div className="mb-4 grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2 border-b border-[#0042AF]/15 pb-3 sm:mb-6 sm:gap-4 sm:pb-5">
             <div className="flex items-center gap-4">
               {roomObj && (
-                <div className="w-16 h-16 rounded-2xl overflow-hidden border border-[#0042AF]/25 bg-[#F7EFE1] shrink-0">
+                <div className="hidden w-16 h-16 rounded-2xl overflow-hidden border border-[#0042AF]/25 bg-[#F7EFE1] shrink-0 sm:block">
                   <img
                     src={roomObj.artworkUrl}
                     alt={roomObj.objectName}
@@ -157,28 +168,16 @@ export default function DomainDetailPage() {
                 </div>
               )}
               <div>
-                <div className="flex items-center gap-2 mb-1">
-                  <span className="px-2.5 py-0.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[11.5px] font-semibold">
-                    {domain.shortTitle} 취향 찾기
-                  </span>
-                  <span className="text-[12.5px] text-[#0042AF]/80 font-medium">
-                    {roomObj?.shortObject}
-                  </span>
-                </div>
-                <h1 className="font-editorial text-[20px] sm:text-[23px] text-[#010D6E]">
-                  {domain.title}
-                </h1>
-                <p className="text-[13px] text-[#010D6E]/75 mt-0.5">
-                  {domain.subtitle}
-                </p>
+                <h1 className="font-editorial text-[20px] text-[#010D6E] sm:text-[23px]">{domain.shortTitle} 취향 찾기</h1>
+                {currentIdx === 0 && !existingCompletion && <p className="mt-0.5 text-xs leading-5 text-[#010D6E]/85">로그인 없이 시작할 수 있어요.</p>}
               </div>
             </div>
 
             <div className="flex sm:flex-col items-center sm:items-end justify-between gap-2 shrink-0">
-              <span className="px-3 py-1 rounded-full bg-[#FEF1D0] border border-[#0042AF]/25 text-[13px] font-semibold text-[#0042AF]">
+              <span className="whitespace-nowrap rounded-full border border-[#0042AF]/25 bg-[#FEF1D0] px-2 py-1 text-xs font-semibold text-[#0042AF] sm:px-3">
                 질문 {currentIdx + 1} / {domain.questions.length}
               </span>
-              <div className="flex items-center gap-1">
+              <div aria-hidden="true" className="hidden items-center gap-1 sm:flex">
                 {domain.questions.map((q, i) => (
                   <span
                     key={q.id}
@@ -195,19 +194,14 @@ export default function DomainDetailPage() {
             </div>
           </div>
 
-          <div className="text-center max-w-[700px] mx-auto mb-7">
-            <span className="inline-block px-3 py-0.5 rounded-full bg-[#FEF1D0]/90 border border-[#0042AF]/20 text-[12px] font-semibold text-[#0042AF] mb-2">
-              {currentQuestion.contextHint}
-            </span>
-            <h2 className="font-editorial text-[20px] sm:text-[24px] text-[#010D6E] leading-[1.45] mb-1.5">
+          <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-question" className="mx-auto mb-3 max-w-[700px] scroll-mt-6 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-6 sm:scroll-mt-28">
+            <h2 id="taste-question" className="font-editorial text-[18px] leading-snug text-[#010D6E] sm:text-[24px]">
               Q{currentIdx + 1}. {currentQuestion.prompt}
             </h2>
-            <p className="text-[13.5px] text-[#0042AF]/85">
-              {domain.shortTitle} 전문 용어를 몰라도 괜찮습니다. 두 가지 실제 장면·아이템 중 평소 더 손이 가는 쪽을 골라 주세요.
-            </p>
+            {currentQuestion.contextHint && <p className="mt-1 text-xs leading-5 text-[#0042AF]">{currentQuestion.contextHint}</p>}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
+          <div role="group" aria-labelledby="taste-question" className="grid grid-cols-2 items-stretch gap-2.5 sm:gap-6">
             {(['A', 'B'] as const).map((optKey) => {
               const opt =
                 optKey === 'A'
@@ -218,39 +212,42 @@ export default function DomainDetailPage() {
                   key={optKey}
                   type="button"
                   onClick={() => handleSelectOption(optKey)}
-                  className="paper-postcard text-left rounded-2xl p-5 flex flex-col justify-between group"
+                  aria-labelledby={`taste-option-${optKey}`}
+                  aria-describedby={`taste-context-${optKey}`}
+                  className="paper-postcard group flex min-w-0 flex-col justify-between rounded-xl p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:rounded-2xl sm:p-5"
                 >
-                  <div>
-                    <SpecimenPlate
-                      variant={optKey}
-                      domainId={domain.id}
-                      questionId={currentQuestion.id}
-                      visualTone={opt.visualTone}
-                    />
-                    <h3 className="font-editorial text-[17.5px] sm:text-[18.5px] text-[#010D6E] leading-[1.45] mb-2">
-                      {opt.title}
+                  <div className="min-w-0">
+                    <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-28 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
+                      <SpecimenPlate
+                        variant={optKey}
+                        domainId={domain.id}
+                        questionId={currentQuestion.id}
+                        visualTone={opt.visualTone}
+                      />
+                    </div>
+                    <h3 id={`taste-option-${optKey}`} className="mb-1 break-keep font-editorial text-sm font-semibold leading-snug text-[#010D6E] sm:text-lg">
+                      <span className="mr-1 text-xs text-[#0042AF]">{optKey}</span>{opt.title}
                     </h3>
-                    <p className="text-[13.5px] text-[#010D6E]/80 leading-[1.6]">
+                    <p id={`taste-context-${optKey}`} className="text-xs leading-5 text-[#010D6E]/85 sm:text-sm">
                       {opt.description}
                     </p>
                   </div>
-                  <div className="mt-4 pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-[13.5px] font-semibold text-[#0042AF]">
-                    <span>이쪽이 더 마음에 든다</span>
-                    <span>→</span>
-                  </div>
+                  <span aria-hidden="true" className="mt-2 border-t border-[#0042AF]/15 pt-2 text-xs font-semibold text-[#0042AF] sm:mt-4 sm:text-sm">
+                    이쪽 고르기 →
+                  </span>
                 </button>
               );
             })}
           </div>
         </div>
       ) : !matchedPhenotype ? (
-        <div className="paper-sheet rounded-3xl p-7 md:p-10"><UnavailableResult domain={domain} scores={existingCompletion?.axisScores} log={state.choiceTelemetryLog}/></div>
+        <div ref={stepRef} tabIndex={-1} aria-label="저장된 결과 확인" className="paper-sheet scroll-mt-6 rounded-2xl p-4 focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 md:p-10"><UnavailableResult domain={domain} scores={existingCompletion?.axisScores} log={state.choiceTelemetryLog}/></div>
       ) : (
         <div className="space-y-8">
-          <div className="paper-sheet rounded-3xl p-7 md:p-10">
-            <div className="flex flex-col sm:flex-row gap-6 items-start mb-6">
+          <div className="paper-sheet rounded-2xl p-4 sm:rounded-3xl sm:p-7 md:p-10">
+            <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-result-title" className="mb-6 flex scroll-mt-6 flex-col items-start gap-4 rounded-lg focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 sm:flex-row sm:gap-6">
               {roomObj && (
-                <div className="w-full sm:w-44 h-44 rounded-2xl overflow-hidden border border-[#0042AF]/30 shrink-0 bg-[#FFF9EB]">
+                <div className="hidden h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-[#0042AF]/30 bg-[#FFF9EB] sm:block">
                   <img
                     src={roomObj.artworkUrl}
                     alt={roomObj.objectName}
@@ -259,87 +256,35 @@ export default function DomainDetailPage() {
                 </div>
               )}
               <div>
-                <div className="flex flex-wrap items-center gap-2 mb-1.5">
-                  <span className="px-2.5 py-0.5 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[11.5px] font-semibold">
-                    총 {domain.phenotypes.length}가지 세부 유형 중 나의 매칭 결과
-                  </span>
-                  <span className="text-[12.5px] font-semibold text-[#0042AF]">
-                    {matchedPhenotype.englishCode}
-                  </span>
-                </div>
-                <h1 className="font-editorial text-[24px] md:text-[28px] text-[#010D6E] leading-[1.35] mb-3">
-                  “{matchedPhenotype.name}”
-                </h1>
+                <p className="mb-1.5 text-xs font-semibold text-[#0042AF]">{domain.shortTitle} 취향 결과</p>
+                <h1 id="taste-result-title" className="mb-3 font-editorial text-[24px] leading-snug text-[#010D6E] md:text-[28px]">{matchedPhenotype.name}</h1>
                 <ResultEvidence domain={domain} scores={existingCompletion?.axisScores}/>
               </div>
             </div>
 
-            {/* 5-Axis Multi-Dimensional Spectrum Breakdown */}
-            <div className="mb-7 rounded-2xl bg-[#FFFDF7] border border-[#0042AF]/20 p-5 sm:p-6">
-              <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-                <h2 className="font-editorial text-[17px] text-[#010D6E]">
-                  응답을 정리한 {domain.axes.length}가지 축
-                </h2>
-                <span className="text-[12px] text-[#0042AF]/75">
-                  설문 점수를 0–100 위치로 표시했어요. 성격 비율이나 예측 확률이 아닙니다
-                </span>
-              </div>
-              <div className="space-y-4">
+            <details className="mb-5 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-3 sm:px-5">
+              <summary className="cursor-pointer py-3 text-sm font-semibold text-[#0042AF] focus-visible:outline focus-visible:outline-2">
+                내 답이 기울어진 방향
+              </summary>
+              <p className="mb-3 text-xs leading-5">문항 가중치를 더한 방향만 보여요. 다른 사람과 비교한 점수가 아니에요.</p>
+              <ul className="mb-3 space-y-2 text-sm leading-6">
                 {domain.axes.map((axis) => {
-                  const rawScore = recordedAxisScore(existingCompletion?.axisScores, axis.axisKey);
-                  if(rawScore===undefined)return <p key={axis.axisKey} className="text-sm leading-6">{axis.leftLabel} / {axis.rightLabel}: 저장된 점수 없음</p>;
-                  const clamped = Math.max(-1, Math.min(1, rawScore));
-                  const rightPct = Math.round(((clamped + 1) / 2) * 100);
-                  const leftPct = 100 - rightPct;
-                  const isLeftDominant = rawScore < 0;
-                  const isRightDominant = rawScore > 0;
-
+                  const score = recordedAxisScore(existingCompletion?.axisScores, axis.axisKey);
                   return (
-                    <div key={axis.axisKey} className="space-y-1.5">
-                      <div className="flex items-center justify-between text-[13px]">
-                        <span
-                          className={
-                            isLeftDominant
-                              ? 'font-bold text-[#010D6E]'
-                              : 'text-[#010D6E]/65'
-                          }
-                        >
-                          {axis.leftLabel}{' '}
-                          <strong className="text-[#0042AF]">{leftPct}%</strong>
-                        </span>
-                        <span
-                          className={
-                            isRightDominant
-                              ? 'font-bold text-[#010D6E]'
-                              : 'text-[#010D6E]/65'
-                          }
-                        >
-                          <strong className="text-terracotta-ink">{rightPct}%</strong>{' '}
-                          {axis.rightLabel}
-                        </span>
-                      </div>
-                      <div className="w-full h-3 rounded-full bg-[#F3E8D3] overflow-hidden flex border border-[#0042AF]/15">
-                        <div
-                          className="h-full bg-[#0042AF] transition-all duration-500"
-                          style={{ width: `${leftPct}%` }}
-                        />
-                        <div
-                          className="h-full bg-[#D4653B] transition-all duration-500"
-                          style={{ width: `${rightPct}%` }}
-                        />
-                      </div>
-                    </div>
+                    <li key={axis.axisKey} className="border-t border-[#0042AF]/15 pt-2">
+                      <span className={score !== undefined && score < 0 ? 'font-bold' : ''}>{axis.leftLabel}</span>
+                      <span aria-hidden="true"> / </span>
+                      <span className={score !== undefined && score > 0 ? 'font-bold' : ''}>{axis.rightLabel}</span>
+                      <p className="text-xs">{score === undefined ? '저장된 점수 없음' : score === 0 ? '어느 쪽으로도 기울지 않았어요.' : `${score < 0 ? axis.leftLabel : axis.rightLabel} 쪽으로 기울었어요.`}</p>
+                    </li>
                   );
                 })}
-              </div>
-            </div>
+              </ul>
+            </details>
 
-            {/* 8 Phenotypes Landscape Comparison */}
-            <div className="mb-7">
-              <p className="text-[12.5px] font-semibold text-[#0042AF] mb-2.5">
-                이 분야의 {domain.phenotypes.length}가지 세부 스타일 유형 중 내 위치
-              </p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <details className="mb-5 rounded-xl border border-[#0042AF]/20 bg-[#FFFDF7] px-3 sm:px-5">
+              <summary className="cursor-pointer py-3 text-sm font-semibold text-[#0042AF] focus-visible:outline focus-visible:outline-2">다른 스타일 예시</summary>
+              <div className="mb-3 grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4">
                 {domain.phenotypes.map((p) => {
                   const isMine = p.id === matchedPhenotype.id;
                   return (
@@ -357,7 +302,7 @@ export default function DomainDetailPage() {
                         </span>
                         {isMine && (
                           <span className="px-2 py-0.5 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[10.5px] font-semibold shrink-0">
-                            내 유형
+                            이번 결과
                           </span>
                         )}
                       </div>
@@ -372,12 +317,10 @@ export default function DomainDetailPage() {
                   );
                 })}
               </div>
-            </div>
+            </details>
 
             <div className="mb-6">
-              <p className="text-[12.5px] font-semibold text-[#0042AF] mb-2.5">
-                저장된 문항별 선택
-              </p>
+              <h2 className="mb-2.5 text-base font-semibold text-[#010D6E]">내가 고른 답</h2>
               <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
                 {domain.questions.map((q, idx) => {
                   const chosenSide = recordedChoice(state.choiceTelemetryLog,domain.id,q.id);
@@ -464,7 +407,7 @@ export default function DomainDetailPage() {
                                 reaction: 'resonant',
                               })
                             }
-                            className={`px-2.5 py-0.5 rounded-full border ${
+                            className={`min-h-11 px-2.5 py-1 rounded-full border ${
                               feedback === 'resonant'
                                 ? 'bg-[#0042AF] text-[#FEF1D0] border-[#0042AF]'
                                 : 'border-[#0042AF]/30 text-[#0042AF]'
@@ -482,7 +425,7 @@ export default function DomainDetailPage() {
                                 reaction: 'not_me',
                               })
                             }
-                            className={`px-2.5 py-0.5 rounded-full border ${
+                            className={`min-h-11 px-2.5 py-1 rounded-full border ${
                               feedback === 'not_me'
                                 ? 'bg-terracotta-ink text-[#FFFDF7] border-terracotta-ink'
                                 : 'border-[#0042AF]/30 text-[#0042AF]/80'
@@ -499,41 +442,13 @@ export default function DomainDetailPage() {
             </div>
           </div>
 
-          {nextUnplayedDomains.length > 0 && (
-            <div className="paper-sheet rounded-3xl p-7">
-              <h2 className="font-editorial text-[19px] text-[#010D6E] mb-4">
-                이어서 해보면 좋은 다른 분야
-              </h2>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                {nextUnplayedDomains.map((nd) => {
-                  const pred = predictUnplayedDomainPhenotype(
-                    nd,
-                    state.layer3Vector,
-                    state.completedDomains
-                  );
-                  return (
-                    <Link
-                      key={nd.id}
-                      href={`/domain/${nd.slug}`}
-                      className="rounded-2xl p-4 bg-[#FFFDF7] border border-dashed border-[#0042AF]/40 hover:border-solid hover:border-[#0042AF] transition-all flex flex-col justify-between"
-                    >
-                      <div>
-                        <span className="text-[12px] font-semibold text-[#0042AF] block mb-1">
-                          {nd.title}
-                        </span>
-                        <p className="font-editorial text-[15px] text-[#010D6E] mb-2">
-                          예상: {pred.predictedPhenotype.name}
-                        </p>
-                      </div>
-                      <span className="text-[12.5px] text-[#0042AF] font-semibold">
-                        사진 3장으로 확인하기 →
-                      </span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+          <section className="border-t border-[#0042AF]/25 pt-5" aria-labelledby="next-taste">
+            <h2 id="next-taste" className="text-lg font-semibold">다음에 해볼 것</h2>
+            <p className="mt-2 text-sm leading-6">{nextDomain ? '아직 답하지 않은 분야예요.' : '작품을 비교하거나 빛을 직접 바꿔 보세요.'}</p>
+            <Link href={nextDomain ? `/domain/${nextDomain.slug}` : '/explore'} className="mt-2 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
+              {nextDomain ? `${nextDomain.shortTitle} 취향 찾기` : '관찰 콘텐츠 둘러보기'}
+            </Link>
+          </section>
         </div>
       )}
     </div>

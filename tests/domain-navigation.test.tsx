@@ -6,7 +6,7 @@ const route=vi.hoisted(()=>({slug:'fashion'}));
 const store = vi.hoisted(() => ({ state: { completedDomains: {}, choiceTelemetryLog: [], curationFeedbackLog: [], dailyShiftLog: [], layer3Vector: {}, layer1Vector: {}, layer2Vector: {} }, isHydrated: true, currentUserId: 'a', recordQuestionChoice: vi.fn(), recordCurationFeedback: vi.fn() }));
 vi.mock('../src/lib/persona-store', () => ({ usePersonaStore: () => store }));
 vi.mock('next/navigation', () => ({ useParams: () => route }));
-vi.mock('next/link', () => ({default: ({children}: any) => <span>{children}</span>}));
+vi.mock('next/link', () => ({default: ({children,href}: any) => <a href={href}>{children}</a>}));
 vi.mock('../src/components/SpecimenPlate', () => ({SpecimenPlate: () => null, QUESTION_OPTION_IMAGES: {}}));
 import Page from '../src/app/domain/[slug]/page';
 beforeEach(() => { route.slug='fashion';store.isHydrated = true; store.recordQuestionChoice.mockClear(); vi.stubGlobal('window', {location:{search:'?q=10&previewResult=1'}}); });
@@ -93,4 +93,29 @@ it('does not replace an unknown saved type with the first type',async()=>{
  expect(JSON.stringify(store.state)).toBe(before);expect(store.recordQuestionChoice).not.toHaveBeenCalled();
  const retry=view.root.findAllByType('button').find((b:any)=>b.findAllByType('span').some((span:any)=>span.children.includes('질문 다시 선택하기')));act(()=>retry.props.onClick());expect(store.recordQuestionChoice).not.toHaveBeenCalled();expect(JSON.stringify(store.state)).toBe(before);
  }finally{act(()=>view?.unmount());store.state.completedDomains={};store.state.choiceTelemetryLog=[];}
+});
+
+it('puts both named answer cards in one comparison and leaves sign-in optional', () => {
+  let view: any; act(() => {view = create(<Page/>);});
+  try {
+    const cards=view.root.findAllByType('button').filter((b:any)=>b.props.className?.includes('paper-postcard'));
+    expect(cards.map((b:any)=>b.props['aria-labelledby'])).toEqual(['taste-option-A','taste-option-B']);
+    expect(JSON.stringify(view.toJSON())).toContain('로그인 없이 시작할 수 있어요.');
+    expect(view.root.findAllByType('a').map((a:any)=>a.props.href)).toEqual(['/#room-stage']);
+  } finally { act(()=>view.unmount()); }
+});
+
+it('returns a saved result to the summary and offers one unfinished field without claiming precision or prediction', async()=>{
+  const {ALL_MASTER_DOMAINS}=await import('../src/lib/domains-index');
+  const domain=ALL_MASTER_DOMAINS.find(d=>d.slug==='fashion')!;
+  (store.state.completedDomains as any)[domain.id]={domainId:domain.id,matchedPhenotypeId:domain.phenotypes[0].id,axisScores:{[domain.axes[0].axisKey]:0.25}};
+  let view:any;
+  try {
+    act(()=>{view=create(<Page/>);});
+    const links=view.root.findAllByType('a').map((a:any)=>a.props.href);
+    expect(links).toContain('/research');
+    expect(links.filter((href:string)=>href.startsWith('/domain/'))).toHaveLength(1);
+    expect(links).not.toContain('/domain/fashion');
+    expect(JSON.stringify(view.toJSON())).not.toMatch(/예상:|사진 3장|0–100 위치|성격 비율/);
+  } finally{act(()=>view?.unmount());store.state.completedDomains={};}
 });
