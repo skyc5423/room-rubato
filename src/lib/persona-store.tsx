@@ -228,6 +228,37 @@ const BLANK_ROOM_STATE: PersonaState = {
 
 const DEFAULT_STATE: PersonaState = BLANK_ROOM_STATE;
 
+type GuestRecord = { state: PersonaState; reset: string | null; present: boolean };
+type GuestChange = (previous: PersonaState) => PersonaState;
+
+function readGuestRecord(): GuestRecord {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let input: (Partial<PersonaState> & { guestResetId?: string }) | null = null;
+  try { input = JSON.parse(raw || 'null'); } catch { /* Old unreadable storage was treated as empty. */ }
+  return {
+    state: sanitizePersonaState(input),
+    reset: typeof input?.guestResetId === 'string' ? input.guestResetId : null,
+    present: raw !== null,
+  };
+}
+
+function writeGuestRecord(state: PersonaState, reset: string | null): GuestRecord {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(reset ? { ...state, guestResetId: reset } : state));
+  return { state, reset, present: true };
+}
+
+function withGuestStorageLock<T>(task: () => T): Promise<T> {
+  // No network. The lock only coordinates writes by tabs at the same origin.
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    return navigator.locks.request(STORAGE_KEY, () => task());
+  }
+  return Promise.resolve().then(task);
+}
+
+function guestWasReset(previous: GuestRecord, next: GuestRecord) {
+  return previous.reset !== next.reset || (previous.present && !next.present);
+}
+
 function sanitizePersonaState(input: Partial<PersonaState> | null | undefined): PersonaState {
   if (!input || typeof input !== 'object') return DEFAULT_STATE;
   const cleanedCompleted: Record<number, CompletedDomainResult> = {};
@@ -292,10 +323,52 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   const consent = useRef<string | null>(null);
   const currentUserId = authUser ? authUser.maskedEmail : '게스트';
 
+  const guestRecord = useRef<GuestRecord>({ state: DEFAULT_STATE, reset: null, present: false });
+  const guestPending = useRef<GuestChange[]>([]);
+  const guestConflict = '다른 탭에서 이 브라우저 기록을 지웠어요. 이전 변경은 다시 저장하지 않았어요.';
+
   const loadGuest = () => {
-    try {
-      return sanitizePersonaState(JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null'));
-    } catch { return DEFAULT_STATE; }
+    guestPending.current = [];
+    try { guestRecord.current = readGuestRecord(); }
+    catch { guestRecord.current = { state: DEFAULT_STATE, reset: null, present: false }; }
+    return guestRecord.current.state;
+  };
+
+  const applyGuestStorageUpdate = (next: GuestRecord) => {
+    if (guestWasReset(guestRecord.current, next)) {
+      const hadPending = guestPending.current.length > 0;
+      guestPending.current = [];
+      guestRecord.current = next;
+      setState(next.state);
+      if (hadPending) setSyncError(guestConflict);
+      return true;
+    }
+    return false;
+  };
+
+  const flushGuest = () => {
+    const id = generation.current;
+    void withGuestStorageLock(() => {
+      if (id !== generation.current || owner.current || paused.current || !guestPending.current.length) return;
+      const next = readGuestRecord();
+      if (applyGuestStorageUpdate(next)) return;
+      const updated = guestPending.current.reduce((current, change) => change(current), next.state);
+      guestRecord.current = writeGuestRecord(updated, next.reset);
+      guestPending.current = [];
+      setState(updated);
+      setSyncError(previous => previous === GUEST_STORAGE_ERROR || previous === guestConflict ? null : previous);
+    }).catch(() => {
+      if (id === generation.current && !owner.current) setSyncError(GUEST_STORAGE_ERROR);
+    });
+  };
+
+  const mutatePersona = (change: GuestChange) => {
+    if (!isHydrated || paused.current) return;
+    if (authUser) { setState(change); return; }
+    if (owner.current) return;
+    guestPending.current.push(change);
+    setState(change);
+    flushGuest();
   };
 
   useEffect(() => {
@@ -388,14 +461,25 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   }, [reloadToken]);
 
   useEffect(() => {
-    if (!isHydrated || paused.current) return;
-    if (!authUser) {
+    if (!isHydrated || authUser || typeof window.addEventListener !== 'function') return;
+    const id = generation.current;
+    const onStorage = (event: StorageEvent) => {
+      if ((event.key !== STORAGE_KEY && event.key !== null) || id !== generation.current || owner.current || paused.current) return;
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-        setSyncError(previous => previous === GUEST_STORAGE_ERROR ? null : previous);
-      } catch { setSyncError(GUEST_STORAGE_ERROR); }
-      return;
-    }
+        if (event.storageArea && event.storageArea !== localStorage) return;
+        const next = readGuestRecord();
+        if (!applyGuestStorageUpdate(next) && !guestPending.current.length) {
+          guestRecord.current = next;
+          setState(next.state);
+        }
+      } catch { /* Keep in-memory progress when the browser denies storage. */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isHydrated, authUser]);
+
+  useEffect(() => {
+    if (!isHydrated || paused.current || !authUser) return;
     const sb = supabase;
     const uid = authUser.userUuid;
     const serialized = JSON.stringify(state);
@@ -516,7 +600,16 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       } else if (authUser && supabase) {
         const { error } = await supabase.from('persona_profiles').delete().eq('user_id', authUser.userUuid);
         if (error) return { ok: false, error: error.message };
-      } else localStorage.removeItem(STORAGE_KEY);
+      } else {
+        await withGuestStorageLock(() => {
+          if (id !== generation.current || owner.current) return;
+          const reset = typeof globalThis.crypto?.randomUUID === 'function'
+            ? globalThis.crypto.randomUUID()
+            : `${Date.now()}-${Math.random()}`;
+          guestRecord.current = writeGuestRecord(BLANK_ROOM_STATE, reset);
+          guestPending.current = [];
+        });
+      }
       if (id !== generation.current || uid !== owner.current) return { ok: false, error: '삭제 중 계정이 변경되었습니다. 현재 계정의 데이터는 유지됩니다.' };
       lastSaved.current = JSON.stringify(BLANK_ROOM_STATE);
       setState(BLANK_ROOM_STATE);
@@ -527,7 +620,8 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 
   const retrySync = () => {
     if (!isHydrated) { setReloadToken(v => v + 1); return; }
-    if (!authUser || !CAS_ENABLED) { setState(previous => ({ ...previous })); return; }
+    if (!authUser) { flushGuest(); return; }
+    if (!CAS_ENABLED) { setState(previous => ({ ...previous })); return; }
     if (syncConflict || !supabase || !authUser) return;
     const pending = pendingWrite.current;
     if (!pending) { blocked.current = false; setState(previous => ({ ...previous })); return; }
@@ -565,7 +659,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   };
 
   const updateDemographics = (patch: Partial<DemographicProfile>) => {
-    setState((prev) => ({
+    mutatePersona((prev) => ({
       ...prev,
       demographics: {
         ...(prev.demographics || {
@@ -643,7 +737,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       completedAt: new Date().toISOString(),
     };
 
-    setState((prev) => {
+    mutatePersona((prev) => {
       const completedDomains = { ...prev.completedDomains, [domain.id]: completedResult };
       const choiceTelemetryLog = [...prev.choiceTelemetryLog, ...newTelemetry];
       return {
@@ -678,7 +772,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 
     // A fictional situation supports reflection, not personality inference.
     const day = koreanDay(timestamp);
-    setState((prev) => {
+    mutatePersona((prev) => {
       if (prev.dailyShiftLog.some(item => item.pulseId === pulseId && koreanDay(item.timestamp) === day)) return prev;
       return { ...prev, dailyShiftLog: [...prev.dailyShiftLog, entry] };
     });
@@ -693,7 +787,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         phenotypeId,
         reaction,
       };
-      setState((prev) => ({
+      mutatePersona((prev) => ({
         ...prev,
         curationFeedbackLog: [
           ...prev.curationFeedbackLog.filter(
@@ -732,7 +826,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         timestamp: now,
       })),
     };
-    setState(demoState);
+    mutatePersona(previous => ({ ...demoState, demographics: previous.demographics ?? demoState.demographics }));
   };
 
   return (
