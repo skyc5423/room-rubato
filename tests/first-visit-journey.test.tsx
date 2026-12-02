@@ -1,3 +1,4 @@
+import {PersonaProvider} from '@/lib/persona-store';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it} from 'vitest';
@@ -7,7 +8,8 @@ import Fibre from '@/app/observe/fibre-weave/page';
 import Flavor from '@/app/observe/flavor/page';
 import {tasteLessons} from '@/lib/taste-lessons';
 it('offers one named first activity before the full catalogue without claiming completion',()=>{
- const html=renderToStaticMarkup(<Explore/>);
+ const html=renderToStaticMarkup(<PersonaProvider><Explore/></PersonaProvider>);
+ expect(html).not.toContain('이 브라우저에 저장한 활동');
  expect(html.indexOf('first-visit-title')).toBeLessThan(html.indexOf('aria-label="콘텐츠 종류"'));
  expect(html).toContain('href="/notes?lesson=light"');expect(html).toContain('로그인 없이');
  expect(html).toContain('보기만 하면 활동 기록은 남지 않아요');

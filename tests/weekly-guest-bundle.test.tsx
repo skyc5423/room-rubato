@@ -1,10 +1,11 @@
+import {PersonaProvider} from '@/lib/persona-store';
 import React from 'react';
 import {renderToStaticMarkup} from 'react-dom/server';
 import {expect,it} from 'vitest';
 import fs from 'node:fs';
 import Explore from '@/app/explore/page';
 import {artworkComparisons} from '@/lib/artwork-comparisons';
-const html=renderToStaticMarkup(<Explore/>);
+const html=renderToStaticMarkup(<PersonaProvider><Explore/></PersonaProvider>);
 const section=html.split('<section aria-labelledby="weekly-observation-title"')[1].split('</section>')[0];
 it('keeps the first action primary and places the optional bundle after existing groups',()=>{
  expect(html.indexOf('first-visit-title')).toBeLessThan(html.indexOf('weekly-observation-title'));
