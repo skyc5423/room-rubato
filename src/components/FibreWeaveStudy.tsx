@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useState} from 'react';
+import React, {useEffect,useState} from 'react';
 import {fibreWeaveExamples, plainWeave, fibreWeaveSources, mixedFibreCaseSource} from '@/lib/fibre-weave';
 
 const summary = 'min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -8,6 +8,8 @@ const sourceLink = 'inline-flex min-h-11 items-center text-sm text-[#0042AF] und
 
 export function FibreWeaveStudy() {
   const [selected, setSelected] = useState(0);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{setReady(true);},[]);
   const example = fibreWeaveExamples[selected];
 
   return <div data-fibre-study className="mt-4">
@@ -30,9 +32,10 @@ export function FibreWeaveStudy() {
         <p className="text-sm leading-6">{example.explanation}</p>
         <p className="mt-2 text-sm leading-6">실의 굵기나 마감은 적혀 있지 않아요. 이것만으로 촉감이나 광택, 품질은 알 수 없어요.</p>
       </details>
-      <button type="button" data-fibre-example={fibreWeaveExamples[1-selected].id} onClick={() => setSelected(index => 1-index)} className={sourceLink}>
+      <button type="button" data-fibre-example={fibreWeaveExamples[1-selected].id} disabled={!ready} onClick={() => setSelected(index => 1-index)} className={`${sourceLink} disabled:opacity-55`}>
         {selected === 0 ? '다른 라벨도 비교하기' : '첫 라벨로 돌아가기'}
       </button>
+      <p role="status" className="min-h-5 text-xs leading-5">{ready?null:'예시를 준비하고 있어요.'}</p>
     </section>
 
     <details className="mt-2 border-b border-[#0042AF]/20">

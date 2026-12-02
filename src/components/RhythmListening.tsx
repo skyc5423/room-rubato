@@ -8,6 +8,7 @@ export function RhythmListening() {
   const generation = useRef(0);
   const [playing,setPlaying]=useState<RhythmPlayback|null>(null);
   const [error,setError]=useState('');
+  const [ready,setReady]=useState(false);
   function release() {
     generation.current++;
     if(timer.current) clearTimeout(timer.current);
@@ -17,8 +18,9 @@ export function RhythmListening() {
     if(audio) {try {void audio.close().catch(()=>{});} catch { /* Already unavailable. */ }}
   }
   function stop() {release();setPlaying(null);}
-  useEffect(()=>()=>release(),[]);
+  useEffect(()=>{setReady(true);return ()=>release();},[]);
   async function play(pattern:RhythmPlayback) {
+    if(!ready)return;
     stop();setError('');
     const request=generation.current;
     setPlaying(pattern); // Stop remains available while the browser resumes audio.
@@ -43,11 +45,11 @@ export function RhythmListening() {
     <h2 className="font-semibold">박과 패턴을 나눠 듣기</h2>
     <p className="mt-2 text-sm leading-6">볼륨을 낮추고 A와 B를 약 5초씩 들어 보세요. 낮은 소리는 기준 박이에요.</p>
     <div className="mt-3 flex flex-wrap gap-2">
-      <button type="button" onClick={()=>void play('pulse')} className="min-h-11 rounded-xl border border-[#0042AF]/30 px-4 text-sm" aria-pressed={playing==='pulse'}>기준 박만 듣기</button>
-      {(['a','b'] as const).map(p=><button type="button" key={p} onClick={()=>void play(p)} className="min-h-11 rounded-xl bg-[#0042AF] px-4 text-sm text-white" aria-pressed={playing===p}>{p.toUpperCase()} 듣기</button>)}
+      <button type="button" disabled={!ready} onClick={()=>void play('pulse')} className="min-h-11 rounded-xl border border-[#0042AF]/30 px-4 text-sm disabled:opacity-55" aria-pressed={playing==='pulse'}>기준 박만 듣기</button>
+      {(['a','b'] as const).map(p=><button type="button" key={p} disabled={!ready} onClick={()=>void play(p)} className="min-h-11 rounded-xl bg-[#0042AF] px-4 text-sm text-white disabled:opacity-55" aria-pressed={playing===p}>{p.toUpperCase()} 듣기</button>)}
       <button type="button" onClick={stop} disabled={!playing} className="min-h-11 rounded-xl border border-[#0042AF]/30 px-4 text-sm disabled:opacity-40">정지</button>
     </div>
-    <p role="status" className="mt-2 text-xs">{error|| (playing?`${playing==='pulse'?'기준 박':playing.toUpperCase()} 재생 중`:'직접 만든 합성음입니다. 음원이나 음성은 수집하지 않습니다.')}</p>
+    <p role="status" className="mt-2 text-xs">{!ready?'소리를 준비하고 있어요.':error|| (playing?`${playing==='pulse'?'기준 박':playing.toUpperCase()} 재생 중`:'직접 만든 합성음입니다. 음원이나 음성은 수집하지 않습니다.')}</p>
     <p className="mt-3 text-xs leading-5">기준 박은 비교를 돕는 소리이며 세 번째 선택지가 아닙니다. 듣기 동작은 기록에 저장하지 않아요.</p>
     <details className="mt-3 text-sm leading-6">
       <summary className="min-h-11 cursor-pointer underline underline-offset-4">소리 없이 위치 비교하기</summary>

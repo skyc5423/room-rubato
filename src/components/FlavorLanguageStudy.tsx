@@ -1,6 +1,6 @@
 'use client';
 
-import React, {useState} from 'react';
+import React, {useEffect,useState} from 'react';
 import {flavorExamples, flavorSource} from '@/lib/flavor-language';
 
 const summary = 'min-h-11 cursor-pointer rounded-sm py-3 text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
@@ -29,6 +29,8 @@ const comparisons = {
 
 export function FlavorLanguageStudy() {
   const [selected, setSelected] = useState(0);
+  const [ready,setReady]=useState(false);
+  useEffect(()=>{setReady(true);},[]);
   const example = flavorExamples[selected];
   const comparison = comparisons[example.id];
   const next = (selected + 1) % flavorExamples.length;
@@ -49,9 +51,10 @@ export function FlavorLanguageStudy() {
         </dl>
         <p className="mt-2 text-sm leading-6">{comparison.contrast}</p>
       </details>
-      <button data-flavor-example={flavorExamples[next].id} type="button" className={quiet} onClick={() => setSelected(index => (index + 1) % flavorExamples.length)}>
+      <button data-flavor-example={flavorExamples[next].id} type="button" className={`${quiet} disabled:opacity-55`} disabled={!ready} onClick={() => setSelected(index => (index + 1) % flavorExamples.length)}>
         {next === 0 ? '첫 예문으로 돌아가기' : `다음 예문: ${flavorExamples[next].label}`}
       </button>
+      <p role="status" className="min-h-5 text-xs leading-5">{ready?null:'예시를 준비하고 있어요.'}</p>
     </section>
 
     <details className="mt-2 border-b border-[#0042AF]/20">
