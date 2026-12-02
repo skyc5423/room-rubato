@@ -369,9 +369,9 @@ export default function HomePage() {
           <RoomDialog onClose={handleCloseOverlay} returnFocusId="domain-explorer-title">
             {overlayMode === 'choose' ? (
               /* MODE A: 3-STEP VISUAL COMPARISON (WITH DEDICATED OPTION IMAGES) */
-              <div className="w-full max-w-[980px] my-auto paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-8">
+              <div className="w-full max-w-[980px] my-auto paper-sheet rounded-2xl p-2.5 sm:rounded-3xl sm:p-8">
                 {/* Top Header Strip */}
-                <div className="flex flex-wrap items-center justify-between gap-2 pb-2 mb-3 sm:gap-3 sm:pb-4 sm:mb-5 border-b border-[#0042AF]/15">
+                <div className="flex flex-wrap items-center justify-between gap-2 pb-1.5 mb-2 sm:gap-3 sm:pb-4 sm:mb-5 border-b border-[#0042AF]/15">
                   <div className="flex items-center gap-2.5">
                     <span className="px-2.5 py-0.5 rounded-full bg-[#0042AF] text-[#FEF1D0] text-[12px] font-semibold">
                       {activeDomain.shortTitle} 취향 찾기
@@ -423,9 +423,9 @@ export default function HomePage() {
                 </div>
 
                 {/* Clear Question Prompt */}
-                <div className="text-center max-w-[720px] mx-auto mb-3 sm:mb-6">
+                <div className="text-center max-w-[720px] mx-auto mb-2 sm:mb-6">
                   {activeDomain.questions[questionIndex]?.contextHint && (
-                    <span className="inline-block px-3 py-0.5 rounded-full bg-[#FEF1D0]/90 border border-[#0042AF]/20 text-[12px] font-semibold text-[#0042AF] mb-2">
+                    <span className="inline-block px-3 py-0.5 rounded-full bg-[#FEF1D0]/90 border border-[#0042AF]/20 text-[12px] font-semibold text-[#0042AF] mb-1 sm:mb-2">
                       {activeDomain.questions[questionIndex]?.contextHint}
                     </span>
                   )}
@@ -433,7 +433,7 @@ export default function HomePage() {
                     Q{questionIndex + 1}. {activeDomain.questions[questionIndex]?.prompt}
                   </h2>
                   <p className="text-xs text-[#0042AF]/85 sm:text-sm">
-                    두 장면 중 더 마음이 가는 쪽을 골라 주세요.
+                    더 마음에 드는 카드를 누르세요.
                   </p>
                 </div>
 
@@ -456,7 +456,7 @@ export default function HomePage() {
                       return (
                         <div
                           key={key}
-                          className={`paper-postcard min-w-0 text-left rounded-xl p-2.5 sm:rounded-2xl sm:p-5 flex flex-col justify-between relative group ${
+                          className={`paper-postcard min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-5 flex flex-col justify-between relative group ${
                             isStamped
                               ? 'ring-2 ring-[#D4653B] bg-[#FFF5DF]'
                               : ''
@@ -469,7 +469,7 @@ export default function HomePage() {
                           )}
 
                           <div className="min-w-0">
-                            <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-24 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
+                            <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-20 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
                             <SpecimenPlate
                               variant={key}
                               domainId={activeDomain.id}
@@ -489,7 +489,7 @@ export default function HomePage() {
                             </p>
                           </div>
 
-                          <div aria-hidden="true" className="mt-2 pt-2 sm:mt-4 sm:pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-xs font-semibold text-[#0042AF] group-hover:text-[#010D6E]">
+                          <div aria-hidden="true" className="hidden mt-4 pt-3 border-t border-[#0042AF]/15 sm:flex items-center justify-between text-xs font-semibold text-[#0042AF] group-hover:text-[#010D6E]">
                             <span>이쪽 고르기</span>
                             <span className="transition-transform group-hover:translate-x-1">
                               →
