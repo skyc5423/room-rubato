@@ -776,7 +776,7 @@ export default function HomePage() {
           <a href="/explore" className="inline-flex min-h-11 items-center underline underline-offset-4">관찰 콘텐츠 둘러보기</a>
           <a id="yesterday-letter" href="/daily" className="inline-flex min-h-11 items-center underline underline-offset-4">오늘의 질문</a>
         </div>
-        <NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" />
+        <div data-requires-js><NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" /></div>
       </div>
 
       <section id="threads-spread" data-requires-js className="relative mx-auto max-w-[1360px] px-5 py-10 sm:px-8 sm:py-16">
