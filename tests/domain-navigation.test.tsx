@@ -126,3 +126,24 @@ it('returns a saved result to the summary and offers one unfinished field withou
     expect(JSON.stringify(view.toJSON())).not.toMatch(/예상:|사진 3장|0–100 위치|성격 비율/);
   } finally{act(()=>view?.unmount());store.state.completedDomains={};}
 });
+
+it('revises a prior answer before completion without a duplicate response or an early save', () => {
+  let view: any;
+  act(() => { view=create(<Page/>); });
+  try {
+    const choose=(key:string)=>view.root.findAllByType('button').find((button:any)=>button.props['aria-labelledby']==='taste-option-'+key);
+    expect(view.root.findAllByType('button').some((button:any)=>button.children.join('').includes('이전 질문'))).toBe(false);
+    act(()=>choose('A').props.onClick());
+    const previous=view.root.findAllByType('button').find((button:any)=>button.children.join('').includes('이전 질문'));
+    act(()=>{previous.props.onClick();previous.props.onClick();});
+    expect(view.root.findByType('h2').children[1]).toBe('1');
+    expect(store.recordQuestionChoice).not.toHaveBeenCalled();
+    act(()=>choose('B').props.onClick());
+    for(let i=1;i<10;i++)act(()=>choose('A').props.onClick());
+    expect(store.recordQuestionChoice).toHaveBeenCalledTimes(1);
+    const answers=store.recordQuestionChoice.mock.calls[0][0].answers;
+    expect(answers).toHaveLength(10);
+    expect(new Set(answers.map((answer:any)=>answer.questionId)).size).toBe(10);
+    expect(answers[0].chosenOption).toBe('B');
+  } finally { act(()=>view.unmount()); }
+});

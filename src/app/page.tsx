@@ -192,6 +192,14 @@ export default function HomePage() {
       ? getRoomObjectByDomainId(activeDomainId) ?? null
       : null;
 
+  const handlePreviousRoomQuestion = () => {
+    if (questionIndex === 0 || choiceLockedRef.current) return;
+    nextRoomHeadingRef.current = true;
+    setAnswers(answers.slice(0, questionIndex - 1));
+    setQuestionIndex(questionIndex - 1);
+    questionStartRef.current = Date.now();
+  };
+
   const handlePickPostcardOption = (chosen: 'A' | 'B') => {
     if (!isHydrated || !activeDomain || stampedOption !== null || choiceLockedRef.current) return;
     const currentQ = activeDomain.questions[questionIndex];
@@ -435,6 +443,8 @@ export default function HomePage() {
                   <p className="text-xs text-[#0042AF]/85 sm:text-sm">
                     더 마음에 드는 카드를 누르세요.
                   </p>
+                  {questionIndex > 0 && <button type="button" onClick={handlePreviousRoomQuestion}
+                    className="inline-flex min-h-11 items-center px-2 text-xs text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">← 이전 질문</button>}
                 </div>
 
                 {/* Two Visual Option Cards (Option A & Option B) */}

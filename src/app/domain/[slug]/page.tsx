@@ -80,6 +80,14 @@ export default function DomainDetailPage() {
   const showResultView = viewMode === 'result';
   const currentQuestion = domain.questions[currentIdx] ?? domain.questions[0];
 
+  const handlePreviousQuestion = () => {
+    if (currentIdx === 0 || selectingRef.current || showResultView) return;
+    selectingRef.current = true;
+    nextFocus.current = true;
+    setAnswers(answers.slice(0, currentIdx - 1));
+    setCurrentIdx(currentIdx - 1);
+  };
+
   const handleSelectOption = (choice: 'A' | 'B') => {
     if (!isHydrated || selectingRef.current || !currentQuestion || answers.length >= domain.questions.length) return;
     selectingRef.current = true;
@@ -124,6 +132,8 @@ export default function DomainDetailPage() {
         <Link href={showResultView ? '/research' : '/#room-stage'} className="inline-flex min-h-11 items-center text-sm text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">
           {showResultView ? '← 내 취향 기록' : '← 방으로 돌아가기'}
         </Link>
+        {!showResultView && currentIdx > 0 && <button type="button" onClick={handlePreviousQuestion}
+          className="inline-flex min-h-11 items-center px-2 text-sm text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">← 이전 질문</button>}
 
         {showResultView ? (
           <button
