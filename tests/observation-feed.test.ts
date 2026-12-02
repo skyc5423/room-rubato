@@ -8,8 +8,8 @@ it('publishes only explicitly public observations and never implies a publicatio
  expect(xml).toContain('<rss version="2.0"');
  expect(xml).toContain('<atom:link href="https://room-rubato.vercel.app/observations.xml" rel="self"');
  const urls=Array.from(xml.matchAll(/<guid[^>]*>([^<]+)<\/guid>/g)).map(m=>m[1]);
- expect(new Set(urls)).toEqual(new Set(['two-tones','sign-order','ragtime','two-waves','flavor','fibre-weave'].map(slug=>'https://room-rubato.vercel.app/observe/'+slug)));
- expect(urls).toHaveLength(6);
+ expect(new Set(urls)).toEqual(new Set(['corridor-lines','two-tones','sign-order','ragtime','two-waves','flavor','fibre-weave'].map(slug=>'https://room-rubato.vercel.app/observe/'+slug)));
+ expect(urls).toHaveLength(7);
  expect(urls.every(u=>u.startsWith('https://room-rubato.vercel.app/observe/')&&!u.includes('?'))).toBe(true);
  expect(xml).not.toMatch(/<pubDate>|<lastBuildDate>|<managingEditor>|\/notes|\/account/);
 });

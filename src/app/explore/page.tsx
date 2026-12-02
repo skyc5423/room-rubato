@@ -54,6 +54,7 @@ export default function ExplorePage(){
    <p className="mt-3 max-w-3xl text-sm leading-6">두 소리를 비교하거나, 도식에서 빛과 배열을 바꿔 보세요. 관찰실에서는 선택과 메모를 남길 수 있어요.</p>
    <div className="mt-2 flex flex-wrap gap-x-5">
     <Link href="/observe/ragtime" className={`${linkStyle} text-sm`}>박이 엇갈리는 리듬 듣기 →</Link>
+    <Link href="/observe/corridor-lines" className={`${linkStyle} text-sm`}>복도 그림에서 두 선 비교하기 →</Link>
     <Link href="/observe/two-tones" className={`${linkStyle} text-sm`}>두 음을 따로 따라가 보기 →</Link>
    </div>
    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasteLessons.map(lesson=><article key={lesson.id} className={cardStyle}>
