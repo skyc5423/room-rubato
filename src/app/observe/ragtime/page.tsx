@@ -10,7 +10,15 @@ const score = 'https://www.loc.gov/item/2023864185/';
 const recording = 'https://www.marineband.marines.mil/Audio-Resources/Marine-Band-Albums/The-Bicentennial-Collection/The-Bicentennial-Collection-Disc-1/';
 export const metadata: Metadata = {
   title, description, alternates: { canonical: url },
-  openGraph: { title, description, url, type: 'article', locale: 'ko_KR', siteName: 'Room Rubato' },
+  openGraph: {
+    title, description, url, type: 'article', locale: 'ko_KR', siteName: 'Room Rubato',
+    images: [{
+      url: '/artworks/ragtime-share.jpg',
+      width: 1200,
+      height: 630,
+      alt: '같은 네 박 위에서 A의 점 네 개는 박과 겹치고, B의 점 네 개 중 세 개는 박 사이에 놓인 도식',
+    }],
+  },
 };
 
 export default function RagtimeObservation() {

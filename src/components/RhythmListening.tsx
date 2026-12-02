@@ -38,6 +38,7 @@ export function RhythmListening() {
   function tone(audio:AudioContext,time:number,hz:number,volume:number) {
     const oscillator=audio.createOscillator();const gain=audio.createGain();oscillator.type='sine';oscillator.frequency.value=hz;gain.gain.setValueAtTime(volume,time);gain.gain.exponentialRampToValueAtTime(0.001,time+0.09);oscillator.connect(gain);gain.connect(audio.destination);oscillator.start(time);oscillator.stop(time+0.1);
   }
+  const diagramX = (step: number) => 64 + step * 20;
   return <div className="mt-4 rounded-xl border border-[#0042AF]/20 bg-white p-4">
     <h3 className="font-semibold">박과 패턴을 나눠 듣기</h3>
     <p className="mt-2 text-sm leading-6">볼륨을 낮추고 A와 B를 약 5초씩 들어 보세요. 낮은 소리는 기준 박이에요.</p>
@@ -48,6 +49,28 @@ export function RhythmListening() {
     </div>
     <p role="status" className="mt-2 text-xs">{error|| (playing?`${playing==='pulse'?'기준 박':playing.toUpperCase()} 재생 중`:'직접 만든 합성음입니다. 음원이나 음성은 수집하지 않습니다.')}</p>
     <p className="mt-3 text-xs leading-5">기준 박은 비교를 돕는 소리이며 세 번째 선택지가 아닙니다. 듣기 동작은 기록에 저장하지 않아요.</p>
-    <details className="mt-3 text-sm leading-6"><summary className="min-h-11 cursor-pointer">소리 없이 위치 읽기</summary><p>{RHYTHM_NO_SOUND_READING}</p><p className="mt-2">A와 B는 같은 속도예요. 네 박마다 높은 소리가 4번 나고, 높은 소리의 위치만 달라요.</p></details>
+    <details className="mt-3 text-sm leading-6">
+      <summary className="min-h-11 cursor-pointer underline underline-offset-4">소리 없이 위치 비교하기</summary>
+      <svg aria-hidden="true" focusable="false" viewBox="0 0 396 118" className="mb-2 block h-auto w-full max-w-[520px] rounded-md bg-[#FEF1D0]/60">
+        {Array.from({length: RHYTHM_STEP_COUNT}, (_, step) =>
+          <line key={step} x1={diagramX(step)} x2={diagramX(step)} y1={18} y2={100} stroke="#010D6E"
+            strokeOpacity={RHYTHM_PULSE_STEPS.includes(step) ? .6 : .17}
+            strokeWidth={RHYTHM_PULSE_STEPS.includes(step) ? 1.5 : 1} />
+        )}
+        {(['a', 'b'] as const).map((pattern, row) => {
+          const y = 38 + row * 43;
+          return <g key={pattern}>
+            <text x={20} y={y + 5} fontSize={17} fontWeight={700} fill="#010D6E">{pattern.toUpperCase()}</text>
+            <line x1={53} x2={376} y1={y} y2={y} stroke="#010D6E" strokeOpacity={.32} />
+            {RHYTHM_PATTERN_STEPS[pattern].map(step =>
+              <circle key={step} cx={diagramX(step)} cy={y} r={5.5} fill="#0042AF" />
+            )}
+          </g>;
+        })}
+      </svg>
+      <p className="mb-2">굵은 선 네 개가 박이고, 점은 높은 소리가 나는 자리예요.</p>
+      <p>{RHYTHM_NO_SOUND_READING}</p>
+      <p className="mt-2">A와 B는 같은 속도예요. 네 박마다 높은 소리가 4번 나고, 높은 소리의 위치만 달라요.</p>
+    </details>
   </div>;
 }

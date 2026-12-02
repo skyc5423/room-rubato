@@ -87,10 +87,21 @@ it('a rejected old A request does not interrupt the newer reference pulse',async
 it('offers a readable reference and comparison without sound or storage writes',async()=>{
  const storage={setItem:vi.fn(),removeItem:vi.fn()};vi.stubGlobal('localStorage',storage);vi.stubGlobal('sessionStorage',storage);
  const text=JSON.stringify(view.toJSON());
- expect(text).toContain('소리 없이 위치 읽기');expect(text).toContain('1·5·9·13');expect(text).toContain('1·4·7·11');
+ expect(text).toContain('소리 없이 위치 비교하기');expect(text).toContain('1·5·9·13');expect(text).toContain('1·4·7·11');
  expect(text).toContain('세 번째 선택지가 아닙니다');expect(instances).toHaveLength(0);
  click('기준 박만 듣기');await resolve(instances[0]);click('B 듣기');await resolve(instances[1]);click('정지');
  expect(storage.setItem).not.toHaveBeenCalled();expect(storage.removeItem).not.toHaveBeenCalled();
+});
+it('places two rows of sound at the same positions as the played patterns', () => {
+ const diagram = view.root.findByType('svg');
+ expect(diagram.props['aria-hidden']).toBe('true');
+ const rows = diagram.findAllByType('g');
+ const slots = (row: typeof rows[number]) => row.findAllByType('circle').map(point => (point.props.cx - 64) / 20);
+ expect(rows).toHaveLength(2);
+ expect(slots(rows[0])).toEqual([0,4,8,12]);
+ expect(slots(rows[1])).toEqual([0,3,6,10]);
+ expect(diagram.findAllByType('line').filter(line => line.props.strokeWidth === 1.5).map(line => (line.props.x1 - 64) / 20)).toEqual([0,4,8,12]);
+ expect(instances).toHaveLength(0);
 });
 it('stops active reference playback manually and on unmount',async()=>{
  click('기준 박만 듣기');const first=instances[0];await resolve(first);click('정지');expect(first.close).toHaveBeenCalledTimes(1);
