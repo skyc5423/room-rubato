@@ -154,3 +154,28 @@ it('preserves an actual zero duration and rejects coercive common-trait summarie
  const previous=store.state.layer3Vector;store.state.layer3Vector={complexity:'0.8',conceptualism:Infinity,novelty:null} as any;let view:any;
  try{act(()=>{view=create(<Page/>);});act(()=>view.root.findByType(DomainExplorer).props.onSelect(domain.id));const text=JSON.stringify(view.toJSON());expect(text).toContain('문항당 평균 0.0초');expect(text).not.toContain('이번 응답에서는 질감과 디테일이 많은 쪽을 더 골랐어요.');expect(text).not.toContain('이번 응답에서는 원리와 배경을 강조한 쪽을 더 골랐어요.');expect((store.state.layer3Vector as any).complexity).toBe('0.8');}finally{act(()=>view?.unmount());store.state.completedDomains={};store.state.layer3Vector=previous;}
 });
+
+it('starts the final save before the room dialog can be closed', () => {
+  vi.useFakeTimers();
+  store.recordQuestionChoice.mockClear();
+  let view:any;
+  try {
+    act(()=>{view=create(<Page/>);});
+    const fashion=ALL_MASTER_DOMAINS.find(domain=>domain.slug==='fashion')!;
+    act(()=>view.root.findByType(DomainExplorer).props.onSelect(fashion.id));
+    const option=()=>view.root.findAllByType('button').find((b:any)=>b.props['aria-labelledby']==='room-option-A');
+    for(let i=0;i<fashion.questions.length-1;i++){
+      act(()=>option().props.onClick());
+      act(()=>{vi.advanceTimersByTime(360);});
+    }
+    expect(store.recordQuestionChoice).not.toHaveBeenCalled();
+    expect(option().props['aria-describedby']).toContain('room-progress-note');
+    const last=option();
+    const close=view.root.findAllByType('button').find((b:any)=>b.children.includes('방으로 돌아가기'));
+    act(()=>{last.props.onClick();close.props.onClick();});
+    expect(store.recordQuestionChoice).toHaveBeenCalledTimes(1);
+    expect(store.recordQuestionChoice.mock.calls[0][0].answers).toHaveLength(fashion.questions.length);
+    act(()=>{vi.advanceTimersByTime(500);});
+    expect(store.recordQuestionChoice).toHaveBeenCalledTimes(1);
+  } finally {act(()=>view?.unmount());vi.useRealTimers();}
+});

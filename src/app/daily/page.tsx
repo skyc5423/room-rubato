@@ -8,6 +8,7 @@ import { recentDailyChoices } from '@/lib/daily-history';
 import { ALL_MASTER_DOMAINS, DAILY_PULSE_QUESTIONS } from '@/lib/domains-index';
 import { usePersonaStore } from '@/lib/persona-store';
 import { SpecimenPlate } from '@/components/SpecimenPlate';
+import { GuestAnswerSaveStatus } from '@/components/GuestAnswerSaveStatus';
 import { CopyActivityLink } from '@/components/CopyActivityLink';
 
 // Display-only examples: the underlying question IDs, choices and storage stay the same.
@@ -308,6 +309,7 @@ export default function DailyPulsePage() {
                 <div><dt className="font-semibold">마지막 선택</dt><dd>{choiceLabel(phase2Choice)}</dd></div>
               </dl>
             )}
+            {draftMatchesDay && draftPhase === 'done' && <GuestAnswerSaveStatus />}
             <details className="mt-4 text-sm">
               <summary className="cursor-pointer py-2 underline underline-offset-4">편집 노트와 응답 기록</summary>
               <p className="mt-2 leading-6">{editorial?.takeaway ?? pulse.yesterdayInsight.keyTakeaway}</p>

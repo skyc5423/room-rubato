@@ -1,5 +1,6 @@
 'use client';
 
+import { GuestAnswerSaveStatus } from '@/components/GuestAnswerSaveStatus';
 import { NotebookReturn } from '@/components/NotebookReturn';
 import { recordedChoice } from '@/lib/recorded-choice';
 import { CurationSources } from '@/components/CurationSources';
@@ -47,6 +48,7 @@ export default function HomePage() {
 
   // In-room choice state
   const [questionIndex, setQuestionIndex] = useState(0);
+  const [finishedRoomHere, setFinishedRoomHere] = useState(false);
   const [answers, setAnswers] = useState<
     { questionId: string; chosenOption: 'A' | 'B'; responseTimeMs: number }[]
   >([]);
@@ -74,6 +76,7 @@ export default function HomePage() {
   };
   useEffect(() => {
     setActiveDomainId(null);
+    setFinishedRoomHere(false);
     cancelPendingChoice();
     return cancelPendingChoice;
   }, [currentUserId]);
@@ -156,6 +159,7 @@ export default function HomePage() {
     setActiveDomainId(domainId);
     setHoveredDomainId(null);
     setQuestionIndex(0);
+    setFinishedRoomHere(false);
     setAnswers([]);
     setStampedOption(null);
     questionStartRef.current = Date.now();
@@ -167,11 +171,13 @@ export default function HomePage() {
     cancelPendingChoice();
     setActiveDomainId(domainId);
     setHoveredDomainId(null);
+    setFinishedRoomHere(false);
     setOverlayMode('note');
   };
 
   const handleStartRechoose = () => {
     nextRoomHeadingRef.current = true;
+    setFinishedRoomHere(false);
     setQuestionIndex(0);
     setAnswers([]);
     setStampedOption(null);
@@ -207,8 +213,6 @@ export default function HomePage() {
     choiceLockedRef.current = true;
 
     const elapsed = Math.max(250, Date.now() - questionStartRef.current);
-    setStampedOption(chosen);
-
     const nextAnswers = [
       ...answers,
       {
@@ -218,27 +222,26 @@ export default function HomePage() {
       },
     ];
 
+    // The last tap starts saving immediately, even if the dialog closes right after it.
+    if (questionIndex + 1 === activeDomain.questions.length) {
+      recordQuestionChoice({domain: activeDomain, answers: nextAnswers});
+      setFinishedRoomHere(true);
+      setNewlyBloomedDomainId(activeDomain.id);
+      nextRoomHeadingRef.current = true;
+      setOverlayMode('note');
+      setTimeout(() => setNewlyBloomedDomainId(null), 2200);
+      return;
+    }
+
+    setStampedOption(chosen);
     choiceTimerRef.current = setTimeout(() => {
       choiceTimerRef.current = null;
       choiceLockedRef.current = false;
       nextRoomHeadingRef.current = true;
-      if (questionIndex + 1 < activeDomain.questions.length) {
-        setAnswers(nextAnswers);
-        setQuestionIndex((prev) => prev + 1);
-        setStampedOption(null);
-        questionStartRef.current = Date.now();
-      } else {
-        recordQuestionChoice({
-          domain: activeDomain,
-          answers: nextAnswers,
-        });
-        setNewlyBloomedDomainId(activeDomain.id);
-        setStampedOption(null);
-        setOverlayMode('note');
-        setTimeout(() => {
-          setNewlyBloomedDomainId(null);
-        }, 2200);
-      }
+      setAnswers(nextAnswers);
+      setQuestionIndex((prev) => prev + 1);
+      setStampedOption(null);
+      questionStartRef.current = Date.now();
     }, 360);
   };
 
@@ -437,11 +440,14 @@ export default function HomePage() {
                       {activeDomain.questions[questionIndex]?.contextHint}
                     </span>
                   )}
-                  <h2 id="room-question-prompt" ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-lg focus-visible:outline focus-visible:outline-2 sm:text-[24px] text-[#010D6E] leading-[1.42] mb-1.5">
+                  <h2 id="room-question-prompt" aria-describedby="room-progress-note" ref={roomHeadingRef} tabIndex={-1} className="font-editorial text-lg focus-visible:outline focus-visible:outline-2 sm:text-[24px] text-[#010D6E] leading-[1.42] mb-1.5">
                     Q{questionIndex + 1}. {activeDomain.questions[questionIndex]?.prompt}
                   </h2>
-                  <p className="text-xs text-[#0042AF]/85 sm:text-sm">
-                    더 마음에 드는 카드를 누르세요.
+                  <p id="room-progress-note" className="text-xs text-[#0042AF]/85 sm:text-sm">
+                    <span className="sr-only">{activeDomain.questions.length}개 중 {answers.length}개 선택. </span>
+                    {questionIndex + 1 === activeDomain.questions.length ? '고르면 결과가 열려요.'
+                      : activeCompletedResult ? '마지막까지 새로 골라야 이전 결과가 바뀌어요.'
+                      : '마지막 질문까지 골라야 답이 저장돼요.'}
                   </p>
                   {questionIndex > 0 && <button type="button" onClick={handlePreviousRoomQuestion}
                     className="inline-flex min-h-11 items-center px-2 text-xs text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">← 이전 질문</button>}
@@ -474,7 +480,7 @@ export default function HomePage() {
                         >
                           {isStamped && (
                             <div className="pointer-events-none absolute top-2 right-2 sm:top-4 sm:right-4 z-20 px-2 py-1 sm:px-3 rounded-full bg-terracotta-ink text-[#FFFDF7] text-[12px] font-semibold shadow-md">
-                              선택 완료 ✓
+                              고른 답 ✓
                             </div>
                           )}
 
@@ -500,13 +506,13 @@ export default function HomePage() {
                           </div>
 
                           <div aria-hidden="true" className="hidden mt-4 pt-3 border-t border-[#0042AF]/15 sm:flex items-center justify-between text-xs font-semibold text-[#0042AF] group-hover:text-[#010D6E]">
-                            <span>이쪽 고르기</span>
+                            <span>{questionIndex + 1 === activeDomain.questions.length ? '고르고 결과 보기' : '이쪽 고르기'}</span>
                             <span className="transition-transform group-hover:translate-x-1">
                               →
                             </span>
                           </div>
                           <button type="button" onClick={() => handlePickPostcardOption(key)}
-                            aria-labelledby={`room-option-${key}`} aria-describedby={`room-option-detail-${key}`}
+                            aria-labelledby={`room-option-${key}`} aria-describedby={`room-option-detail-${key}${questionIndex + 1 === activeDomain.questions.length ? ' room-progress-note' : ''}`}
                             className="absolute inset-0 z-10 h-full w-full rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2" />
                         </div>
                       );
@@ -567,6 +573,7 @@ export default function HomePage() {
                         {activeMatchedPhenotype.name}
                       </h2>
                       <ResultEvidence domain={activeDomain} scores={activeCompletedResult?.axisScores}/>
+                      {finishedRoomHere && <GuestAnswerSaveStatus />}
                       <div className="mt-4">
                         {bridgedUnplayed[0] ? (
                           <button type="button" onClick={() => { handleSelectRoomObject(bridgedUnplayed[0].domain.id); nextRoomHeadingRef.current = true; }}

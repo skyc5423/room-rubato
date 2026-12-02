@@ -86,3 +86,20 @@ describe('guest tabs preserve independent actions without writing on open',()=>{
   expect(persisted().dailyShiftLog[0].phase2ChoiceAfterSocialProof).toBe('A');
  });
 });
+
+it('does not confirm saving while a local write is queued or has failed', async()=>{
+ add(0);
+ expect(tabs[0].guestSavePhase).toBe('idle');
+ failures=1;
+ run(0,'fashion');
+ expect(tabs[0].guestSavePhase).toBe('saving');
+ expect(vals.has(key)).toBe(false);
+ await settle();
+ expect(tabs[0].guestSavePhase).toBe('failed');
+ expect(vals.has(key)).toBe(false);
+ act(()=>tabs[0].retrySync());
+ expect(tabs[0].guestSavePhase).toBe('saving');
+ await settle();
+ expect(tabs[0].guestSavePhase).toBe('saved');
+ expect(persisted().completedDomains[1]).toBeDefined();
+});

@@ -1,5 +1,6 @@
 'use client';
 
+import { GuestAnswerSaveStatus } from '@/components/GuestAnswerSaveStatus';
 import { recordedChoice } from '@/lib/recorded-choice';
 import { CurationSources } from '@/components/CurationSources';
 import { UnavailableResult } from '@/components/UnavailableResult';
@@ -36,6 +37,7 @@ export default function DomainDetailPage() {
     }[]
   >([]);
   const [viewMode, setViewMode] = useState<'questions' | 'result'>('questions');
+  const [finishedHere, setFinishedHere] = useState(false);
 
   const questionStartRef = useRef<number>(Date.now());
   const selectingRef = useRef(false);
@@ -54,6 +56,7 @@ export default function DomainDetailPage() {
   useEffect(() => {
     setCurrentIdx(0);
     setAnswers([]);
+    setFinishedHere(false);
     // URL parameters must never create synthetic answers or skip required questions.
     setViewMode(isHydrated && domain && state.completedDomains[domain.id] ? 'result' : 'questions');
   }, [params.slug, currentUserId, isHydrated]);
@@ -115,6 +118,7 @@ export default function DomainDetailPage() {
       setAnswers(updated);
       setCurrentIdx(currentIdx + 1);
     } else {
+      setFinishedHere(true);
       recordQuestionChoice({
         domain,
         answers: updated,
@@ -151,6 +155,7 @@ export default function DomainDetailPage() {
               nextFocus.current = true;
               setAnswers([]);
               setCurrentIdx(0);
+              setFinishedHere(false);
               setViewMode('questions');
             }}
             className="btn-cream min-h-11 px-3 py-2 text-sm"
@@ -285,6 +290,7 @@ export default function DomainDetailPage() {
                 <p className="mb-1.5 text-xs font-semibold text-[#0042AF]">{domain.shortTitle} 취향 결과</p>
                 <h1 id="taste-result-title" className="mb-3 font-editorial text-[24px] leading-snug text-[#010D6E] md:text-[28px]">{matchedPhenotype.name}</h1>
                 <ResultEvidence domain={domain} scores={existingCompletion?.axisScores}/>
+                {finishedHere && <GuestAnswerSaveStatus />}
               </div>
             </div>
 

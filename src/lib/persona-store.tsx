@@ -52,6 +52,7 @@ interface PersonaContextValue {
   isHydrated: boolean;
   currentUserId: string;
   syncError: string | null;
+  guestSavePhase: 'idle' | 'saving' | 'saved' | 'failed';
   retrySync: () => void;
   reloadServerProfile: () => Promise<void>;
   syncConflict: boolean;
@@ -325,10 +326,12 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
 
   const guestRecord = useRef<GuestRecord>({ state: DEFAULT_STATE, reset: null, present: false });
   const guestPending = useRef<GuestChange[]>([]);
+  const [guestSavePhase, setGuestSavePhase] = useState<PersonaContextValue['guestSavePhase']>('idle');
   const guestConflict = '다른 탭에서 이 브라우저 기록을 지웠어요. 이전 변경은 다시 저장하지 않았어요.';
 
   const loadGuest = () => {
     guestPending.current = [];
+    setGuestSavePhase('idle');
     try { guestRecord.current = readGuestRecord(); }
     catch { guestRecord.current = { state: DEFAULT_STATE, reset: null, present: false }; }
     return guestRecord.current.state;
@@ -338,6 +341,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
     if (guestWasReset(guestRecord.current, next)) {
       const hadPending = guestPending.current.length > 0;
       guestPending.current = [];
+      setGuestSavePhase('idle');
       guestRecord.current = next;
       setState(next.state);
       if (hadPending) setSyncError(guestConflict);
@@ -347,7 +351,9 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
   };
 
   const flushGuest = () => {
+    if (!guestPending.current.length || owner.current || paused.current) return;
     const id = generation.current;
+    setGuestSavePhase('saving');
     void withGuestStorageLock(() => {
       if (id !== generation.current || owner.current || paused.current || !guestPending.current.length) return;
       const next = readGuestRecord();
@@ -355,10 +361,14 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       const updated = guestPending.current.reduce((current, change) => change(current), next.state);
       guestRecord.current = writeGuestRecord(updated, next.reset);
       guestPending.current = [];
+      setGuestSavePhase('saved');
       setState(updated);
       setSyncError(previous => previous === GUEST_STORAGE_ERROR || previous === guestConflict ? null : previous);
     }).catch(() => {
-      if (id === generation.current && !owner.current) setSyncError(GUEST_STORAGE_ERROR);
+      if (id === generation.current && !owner.current && guestPending.current.length) {
+        setGuestSavePhase('failed');
+        setSyncError(GUEST_STORAGE_ERROR);
+      }
     });
   };
 
@@ -608,6 +618,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
             : `${Date.now()}-${Math.random()}`;
           guestRecord.current = writeGuestRecord(BLANK_ROOM_STATE, reset);
           guestPending.current = [];
+          setGuestSavePhase('idle');
         });
       }
       if (id !== generation.current || uid !== owner.current) return { ok: false, error: '삭제 중 계정이 변경되었습니다. 현재 계정의 데이터는 유지됩니다.' };
@@ -836,6 +847,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         isHydrated,
         currentUserId,
         syncError,
+        guestSavePhase,
         retrySync,
         reloadServerProfile,
         syncConflict,
