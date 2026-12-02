@@ -175,6 +175,12 @@ export default function HomePage() {
     setOverlayMode('note');
   };
 
+  const handleChooseRoomDomain = (domainId: number) => {
+    if (!isHydrated) return;
+    if (state.completedDomains[domainId]) handleOpenResultNote(domainId);
+    else handleSelectRoomObject(domainId);
+  };
+
   const handleStartRechoose = () => {
     nextRoomHeadingRef.current = true;
     setFinishedRoomHere(false);
@@ -295,11 +301,12 @@ export default function HomePage() {
       <section id="room-stage" aria-labelledby="room-heading">
         <div className="mx-auto max-w-6xl px-5 pt-6 sm:pt-32 pb-3 sm:px-8">
           <h1 id="room-heading" className="font-editorial text-2xl font-semibold leading-tight text-[#010D6E] sm:text-4xl">좋아하는 것 하나부터</h1>
-          <p className="mt-2 text-sm leading-6 text-[#010D6E]">방의 물건을 눌러 두 가지를 비교해 보세요. 로그인 없이 시작할 수 있어요.</p>
+          <p className="mt-2 text-sm leading-6 text-[#010D6E]">그림에서 하나를 눌러 비교해 보세요. 모든 분야는 아래 목록에 있어요. 로그인은 필요 없어요.</p>
           <a href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 분야 고르기 →</a>
         </div>
         <div className="relative h-[clamp(13rem,57vw,23rem)] w-full overflow-hidden border-b border-[#0042AF]/20 sm:h-[clamp(23rem,57vw,46rem)]">
         <RoomCanvas
+          ready={isHydrated}
           completedDomains={state.completedDomains}
           hoveredDomainId={hoveredDomainId}
           activeDomainId={
@@ -309,7 +316,7 @@ export default function HomePage() {
           }
           newlyBloomedDomainId={newlyBloomedDomainId}
           onHoverObject={setHoveredDomainId}
-          onSelectObject={handleSelectRoomObject}
+          onSelectObject={handleChooseRoomDomain}
         />
 
         {/* Bottom Floating Guide Bar / Hovered Object Preview */}
@@ -762,7 +769,7 @@ export default function HomePage() {
         </div>
       </section>
       <div id="taste-fields">
-        <DomainExplorer completedIds={completedDomainIds} ready={isHydrated} onSelect={id=>{if(!isHydrated)return;if(state.completedDomains[id])handleOpenResultNote(id);else handleSelectRoomObject(id);}} />
+        <DomainExplorer completedIds={completedDomainIds} ready={isHydrated} onSelect={handleChooseRoomDomain} />
       </div>
       <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <div className="mb-4 flex flex-wrap gap-x-5 text-sm font-semibold text-[#0042AF]">

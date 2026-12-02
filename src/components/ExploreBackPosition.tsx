@@ -21,6 +21,7 @@ export function ExploreBackPosition() {
     const root = document.querySelector('[data-explore]');
     if (!root) return;
     let frame = 0;
+    let focusRetry = 0;
     const setPosition = (event: Event) => {
       if (!(event instanceof MouseEvent) || event.button !== 0
         || event.metaKey || event.shiftKey || event.ctrlKey || event.altKey) return;
@@ -43,12 +44,22 @@ export function ExploreBackPosition() {
       const previousGroup = link.closest('details');
       if (previousGroup) previousGroup.open = true;
       cancelAnimationFrame(frame);
+      window.clearTimeout(focusRetry);
       frame = requestAnimationFrame(() => {
         frame = requestAnimationFrame(() => {
           if (!link.isConnected) return;
           const targetTop = Math.max(0, Math.min(value.top!, window.innerHeight - link.offsetHeight));
           window.scrollBy({top:link.getBoundingClientRect().top - targetTop,behavior:'instant'});
-          if (value.keyboard) link.focus({preventScroll:true});
+          if (value.keyboard) {
+            link.focus({preventScroll:true});
+            // Navigation can restore body focus after our first frame, notably in WebKit.
+            focusRetry = window.setTimeout(() => {
+              const current = document.activeElement;
+              if (link.isConnected && (current === document.body || current === document.documentElement)) {
+                link.focus({preventScroll:true});
+              }
+            }, 140);
+          }
         });
       });
     };
@@ -59,6 +70,7 @@ export function ExploreBackPosition() {
       root.removeEventListener('click',setPosition,true);
       window.removeEventListener('pageshow',restore);
       cancelAnimationFrame(frame);
+      window.clearTimeout(focusRetry);
     };
   },[]);
   return null;
