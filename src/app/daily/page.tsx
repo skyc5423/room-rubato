@@ -3,38 +3,77 @@
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {storedSeconds} from '@/lib/result-display';
-import { koreanDay } from '@/lib/daily-date';
+import { koreanDay, rotatingDailyIndex } from '@/lib/daily-date';
 import { ALL_MASTER_DOMAINS, DAILY_PULSE_QUESTIONS } from '@/lib/domains-index';
 import { usePersonaStore } from '@/lib/persona-store';
 import { SpecimenPlate } from '@/components/SpecimenPlate';
 
 // Display-only examples: the underlying question IDs, choices and storage stay the same.
-const copy: Record<string, { question: string; A: [string, string]; B: [string, string]; context: string }> = {
+const copy: Record<string, { question: string; A: [string, string]; B: [string, string]; context: string; takeaway: string }> = {
   'daily-pulse-1': {
     question: '처음 만나는 사람을 보러 갈 때 어떤 옷을 입을까요?',
     A: ['기본 셔츠와 재킷', '색과 모양이 단정한 옷을 입어요.'],
     B: ['한 가지 포인트가 있는 옷', '평소 좋아하는 색이나 모양을 하나 골라요.'],
     context: '친구가 첫 만남에는 기본 셔츠와 재킷이 더 어울릴 것 같다고 말해요.',
+    takeaway: '보여주고 싶은 모습과 내가 편한 옷이 같았나요?',
   },
   'daily-pulse-2': {
     question: '금요일 밤, 두 영화 중 무엇을 틀까요?',
     A: ['연출이 낯선 신작', '새로운 방식으로 이야기를 풀어가는 영화예요.'],
-    B: ['이야기를 따라가기 쉬운 영화', '익숙한 흐름으로 편하게 볼 수 있는 영화예요.'],
+    B: ['따라가기 쉬운 영화', '익숙한 흐름으로 편하게 볼 수 있는 영화예요.'],
     context: '평론가는 신작을 추천하고, 친구는 보기 편한 영화를 권한다고 상상해 보세요.',
+    takeaway: '낯선 연출을 보고 싶었나요, 편하게 이야기만 따라가고 싶었나요?',
   },
-};
-const scenarios: Record<string, string> = {
-  'daily-pulse-3': '함께 사는 사람이 사진을 놓으면 방이 더 따뜻해 보일 것 같다고 말해요.',
-  'daily-pulse-4': '친구가 오늘은 먹어보지 않은 메뉴를 권해요.',
-  'daily-pulse-5': '함께 온 친구가 전시 전체를 둘러보고 싶어 해요.',
-  'daily-pulse-6': '음악을 잘 아는 지인이 강약과 타이밍이 크게 바뀌는 연주를 권해요.',
-  'daily-pulse-7': '독서 모임에서 한 사람이 열린 결말을 더 오래 생각하게 된다고 말해요.',
-  'daily-pulse-8': '동행은 계획 없이 골목을 걸어 다니고 싶어 해요.',
+  'daily-pulse-3': {
+    question: '방 한쪽을 바꾼다면 무엇부터 할까요?',
+    A: ['물건을 덜어내기', '선반 하나를 비워 벽이 보이게 해요.'],
+    B: ['좋아하는 사진 놓기', '자주 보고 싶은 물건을 선반에 놓아요.'],
+    context: '함께 사는 사람이 사진을 놓으면 방이 더 따뜻해 보일 것 같다고 말해요.',
+    takeaway: '쉬기 편한 자리와 자주 보고 싶은 물건을 나눠 생각해 보세요.',
+  },
+  'daily-pulse-4': {
+    question: '혼자 천천히 먹을 수 있는 저녁에 뭘 고를까요?',
+    A: ['지난번에 좋았던 메뉴', '좋아하는 맛을 한 번 더 먹어요.'],
+    B: ['아직 안 먹어본 메뉴', '낯선 향이나 식감을 천천히 맛봐요.'],
+    context: '친구가 오늘은 먹어보지 않은 메뉴를 권해요.',
+    takeaway: '오늘 한 끼에 바랐던 건 익숙함이었나요, 처음 맛보는 재미였나요?',
+  },
+  'daily-pulse-5': {
+    question: '전시장에 20분 남았다면 어떻게 볼까요?',
+    A: ['한 작품을 오래 보기', '가까이 갔다가 물러나며 못 본 부분을 찾아요.'],
+    B: ['전시장 한 바퀴 돌기', '여러 작품을 보며 서로 닮은 곳을 찾아요.'],
+    context: '함께 온 친구가 전시 전체를 둘러보고 싶어 해요.',
+    takeaway: '한 점을 오래 보는 재미와 여러 작품의 차이를 보는 재미를 나눠 보세요.',
+  },
+  'daily-pulse-6': {
+    question: '좋아하는 곡을 다시 듣는다면 어느 연주가 좋을까요?',
+    A: ['박이 고른 연주', '박을 따라가기 쉬워 편하게 들을 수 있어요.'],
+    B: ['강약이 크게 바뀌는 연주', '익숙한 부분도 조금 다르게 들려요.'],
+    context: '음악을 잘 아는 지인이 강약과 타이밍이 크게 바뀌는 연주를 권해요.',
+    takeaway: '좋은 연주라는 평가와 지금 내가 듣고 싶은 소리가 같았나요?',
+  },
+  'daily-pulse-7': {
+    question: '소설 마지막 장에서 어떤 결말을 만나고 싶나요?',
+    A: ['사건이 정리되는 결말', '인물의 선택이 어디로 이어졌는지 알아요.'],
+    B: ['답을 열어 두는 결말', '책을 덮고도 다음을 상상할 수 있어요.'],
+    context: '독서 모임에서 한 사람이 열린 결말을 더 오래 생각하게 된다고 말해요.',
+    takeaway: '기억에 남은 소설의 마지막 장면에서 무엇이 여운을 남겼나요?',
+  },
+  'daily-pulse-8': {
+    question: '여행지에서 오후 세 시간이 비면 어디부터 갈까요?',
+    A: ['보고 싶던 곳을 정해 가기', '놓치고 싶지 않은 한 곳에 먼저 가요.'],
+    B: ['골목부터 걸어 보기', '눈에 띄는 가게나 길이 있으면 들어가요.'],
+    context: '동행은 계획 없이 골목을 걸어 다니고 싶어 해요.',
+    takeaway: '놓치고 싶지 않은 한 곳과 비워 두고 싶은 시간을 하나씩 떠올려 보세요.',
+  },
 };
 
 export default function DailyPulsePage() {
   const { state, isHydrated, currentUserId, authUser, recordDailyPulseShift } = usePersonaStore();
-  const [questionIdx, setQuestionIdx] = useState(0);
+  const [today, setToday] = useState(() => koreanDay(Date.now()));
+  const [chosenQuestion, setChosenQuestion] = useState<{day:string; index:number}|null>(null);
+  const questionIdx = chosenQuestion?.day === today ? chosenQuestion.index : rotatingDailyIndex(today, DAILY_PULSE_QUESTIONS.length);
+  const [draftDay, setDraftDay] = useState(today);
   const [draftPhase, setPhase] = useState<'phase1' | 'phase2' | 'done'>('phase1');
   const [draftPhase1Choice, setPhase1Choice] = useState<'A' | 'B' | null>(null);
   const [draftPhase1TimeMs, setPhase1TimeMs] = useState<number>(1500);
@@ -49,24 +88,30 @@ export default function DailyPulsePage() {
   const choiceLabel = (letter: 'A' | 'B') =>
     editorial?.[letter][0] ?? (letter === 'A' ? pulse.optionA.label : pulse.optionB.label);
   const relatedDomain = ALL_MASTER_DOMAINS.find(domain => domain.id === pulse.domainId);
-  const [today, setToday] = useState(() => koreanDay(Date.now()));
   useEffect(() => {
-    const refreshDay = () => setToday(koreanDay(Date.now()));
+    const refreshDay = () => {
+      const day = koreanDay(Date.now());
+      if (day === today) return;
+      if (typeof document !== 'undefined' && document.activeElement?.closest('#daily-exercise')) moveFocus.current = true;
+      setToday(day);
+    };
     const timer = setInterval(refreshDay, 1000);
     window.addEventListener('focus', refreshDay);
     return () => {
       clearInterval(timer);
       window.removeEventListener('focus', refreshDay);
     };
-  }, []);
+  }, [today]);
   // A completed pulse is persisted in the account/guest store, not component state.
   const saved = state.dailyShiftLog.filter((entry) => entry.pulseId === pulse.id && koreanDay(entry.timestamp) === today).at(-1);
-  const phase = saved ? 'done' : draftPhase;
-  const phase1Choice = saved?.phase1Choice ?? draftPhase1Choice;
-  const phase2Choice = saved?.phase2ChoiceAfterSocialProof ?? draftPhase2Choice;
+  const draftMatchesDay = draftDay === today;
+  const phase = saved ? 'done' : draftMatchesDay ? draftPhase : 'phase1';
+  const phase1Choice = saved?.phase1Choice ?? (draftMatchesDay ? draftPhase1Choice : null);
+  const phase2Choice = saved?.phase2ChoiceAfterSocialProof ?? (draftMatchesDay ? draftPhase2Choice : null);
   const phase1TimeMs = saved ? saved.phase1ResponseTimeMs : draftPhase1TimeMs;
 
   useEffect(() => {
+    setDraftDay(today);
     setPhase('phase1');
     setPhase1Choice(null);
     setPhase2Choice(null);
@@ -78,15 +123,25 @@ export default function DailyPulsePage() {
       stepHeading.current.focus();
       moveFocus.current = false;
     }
-  }, [phase, questionIdx]);
+  }, [phase, questionIdx, today]);
 
   if (!isHydrated) {
     return <div className="px-6 pt-6 sm:pt-28" role="status">응답을 불러오고 있어요.</div>;
   }
 
 
+  const keepCurrentDay = (answeredAt: number) => {
+    const day = koreanDay(answeredAt);
+    if (day === today) return true;
+    moveFocus.current = true;
+    setToday(day);
+    return false;
+  };
+
   const handlePhase1Select = (choice: 'A' | 'B') => {
-    const elapsed = Math.max(250, Date.now() - startRef.current);
+    const answeredAt = Date.now();
+    if (!keepCurrentDay(answeredAt)) return;
+    const elapsed = Math.max(250, answeredAt - startRef.current);
     moveFocus.current = true;
     setPhase1Choice(choice);
     setPhase1TimeMs(elapsed);
@@ -94,7 +149,8 @@ export default function DailyPulsePage() {
   };
 
   const handlePhase2Select = (finalChoice: 'A' | 'B') => {
-    if (!phase1Choice || saved) return;
+    const answeredAt = Date.now();
+    if (!keepCurrentDay(answeredAt) || !phase1Choice || saved) return;
     moveFocus.current = true;
     setPhase2Choice(finalChoice);
     recordDailyPulseShift({
@@ -102,15 +158,16 @@ export default function DailyPulsePage() {
       phase1Choice,
       phase1ResponseTimeMs: phase1TimeMs,
       phase2ChoiceAfterSocialProof: finalChoice,
+      answeredAt,
     });
     setPhase('done');
   };
 
   const handleSwitchQuestion = (idx: number) => {
-    if (idx === questionIdx) return;
+    if (!keepCurrentDay(Date.now()) || idx === questionIdx) return;
     moveFocus.current = true;
     if (questionPicker.current) questionPicker.current.open = false;
-    setQuestionIdx(idx);
+    setChosenQuestion({day:today,index:idx});
     setPhase('phase1');
     setPhase1Choice(null);
     setPhase2Choice(null);
@@ -123,7 +180,7 @@ export default function DailyPulsePage() {
   return (
     <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
       <h1 className="font-editorial text-[28px] sm:text-[34px] text-[#010D6E]">오늘의 질문</h1>
-      <section className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
+      <section id="daily-exercise" className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-7 md:p-10" aria-labelledby="daily-question">
         <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
           가상 질문 · {pulse.dayLabel.replace('오늘의 질문 · ', '')}
         </p>
@@ -142,7 +199,7 @@ export default function DailyPulsePage() {
                 <div key={optKey} className="paper-postcard relative min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-6 flex flex-col justify-between group">
                   <div>
                     <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-28 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
-                      <SpecimenPlate variant={optKey} domainId={pulse.domainId} questionId={pulse.id} visualTone={opt.label} />
+                      <SpecimenPlate variant={optKey} domainId={pulse.domainId} questionId={pulse.id} visualTone={choiceLabel(optKey)} />
                     </div>
                     <h3 id={`daily-option-${optKey}`} className="break-words font-editorial text-sm sm:text-[18px] text-[#010D6E] leading-[1.45] mb-1 sm:mb-2">
                       <span className="mr-1 text-xs text-[#0042AF] sm:hidden">{optKey}</span>{choiceLabel(optKey)}
@@ -174,7 +231,7 @@ export default function DailyPulsePage() {
             <h3 ref={stepHeading} tabIndex={-1} className="font-semibold text-[#010D6E] mb-2">이런 상황이라면?</h3>
             <p className="text-sm text-[#010D6E]/80 mb-2">실제 의견이나 통계가 아닌 가상 상황이에요.</p>
             <p className="text-base text-[#010D6E] leading-7 mb-3">
-              {editorial?.context ?? scenarios[pulse.id] ?? pulse.socialProofNudge.nudgePrompt.replace(/^가상의 상황입니다\.\s*/, '')}
+              {editorial?.context ?? pulse.socialProofNudge.nudgePrompt.replace(/^가상의 상황입니다\.\s*/, '')}
             </p>
             <dl className="space-y-1 mb-3 text-sm text-[#010D6E]/80">
               <div><dt className="inline font-semibold">처음 고른 답: </dt><dd className="inline">{choiceLabel(phase1Choice)}</dd></div>
@@ -211,7 +268,7 @@ export default function DailyPulsePage() {
             )}
             <details className="mt-4 text-sm">
               <summary className="cursor-pointer py-2 underline underline-offset-4">편집 노트와 응답 기록</summary>
-              <p className="mt-2 leading-6">{pulse.yesterdayInsight.keyTakeaway}</p>
+              <p className="mt-2 leading-6">{editorial?.takeaway ?? pulse.yesterdayInsight.keyTakeaway}</p>
               <p className="mt-2 leading-6">
                 {storedSeconds(phase1TimeMs)===null?'저장된 응답 시간을 확인할 수 없어요.':`처음 고르기까지 ${storedSeconds(phase1TimeMs)}초가 걸렸어요.`} 오늘의 답변은 성향 점수에 반영하지 않습니다. 응답 시간과 선택으로 확신이나 성격을 판단하지 않아요.
               </p>
@@ -223,7 +280,7 @@ export default function DailyPulsePage() {
 
       <details ref={questionPicker} className="rounded-2xl border border-[#0042AF]/25 px-4 text-sm">
         <summary className="cursor-pointer py-3 font-semibold">다른 질문 고르기</summary>
-        <p className="pb-2 text-[#010D6E]/80">같은 질문에는 다음 날 다시 답할 수 있어요.</p>
+        <p className="pb-2 text-[#010D6E]/80">한국시간 자정마다 여덟 질문이 돌아가며 열려요. 지금 다른 질문을 골라도 돼요.</p>
         <div className="flex flex-wrap gap-2 pb-4" role="group" aria-label="오늘의 질문 선택">
           {DAILY_PULSE_QUESTIONS.map((q, idx) => (
             <button

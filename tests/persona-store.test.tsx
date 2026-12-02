@@ -111,8 +111,10 @@ describe('daily answers are reflection records only', () => {
     const submission = { domain, answers: domain.questions.map(q => ({ questionId: q.id, chosenOption: 'A' as const, responseTimeMs: 2000 })) };
     act(() => { store.recordQuestionChoice(submission); });
     const before = structuredClone(store.state);
-    act(() => store.recordDailyPulseShift(daily));
-    act(() => store.recordDailyPulseShift({ ...daily, phase2ChoiceAfterSocialProof: 'A' }));
+    act(() => store.recordDailyPulseShift({ ...daily, answeredAt: Date.parse('2026-12-02T14:59:58Z') }));
+    act(() => store.recordDailyPulseShift({ ...daily, answeredAt: Date.parse('2026-12-02T14:59:59Z'), phase2ChoiceAfterSocialProof: 'A' }));
+    expect(store.state.dailyShiftLog.map(entry => entry.didShift)).toEqual([true]);
+    act(() => store.recordDailyPulseShift({ ...daily, answeredAt: Date.parse('2026-12-02T15:00:00Z'), phase2ChoiceAfterSocialProof: 'A' }));
     for (const key of ['layer1Vector', 'layer2Vector', 'layer3Vector'] as const) expect(store.state[key]).toEqual(before[key]);
     const history = structuredClone(store.state.dailyShiftLog);
     expect(history.map(entry => entry.didShift)).toEqual([true, false]);

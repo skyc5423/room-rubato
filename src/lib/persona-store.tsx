@@ -1,5 +1,7 @@
 'use client';
 
+import { koreanDay } from '@/lib/daily-date';
+
 import {PENDING_AUTH_CONSENT_KEY,pendingAuthConsentAt} from './pending-auth-consent';
 
 import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
@@ -84,6 +86,7 @@ interface PersonaContextValue {
     phase1Choice: 'A' | 'B';
     phase1ResponseTimeMs: number;
     phase2ChoiceAfterSocialProof: 'A' | 'B';
+    answeredAt?: number;
   }) => void;
   recordCurationFeedback: (payload: {
     curationId: string;
@@ -659,10 +662,13 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
     phase1Choice,
     phase1ResponseTimeMs,
     phase2ChoiceAfterSocialProof,
+    answeredAt,
   }) => {
     const didShift = phase1Choice !== phase2ChoiceAfterSocialProof;
+    const candidateDate = new Date(answeredAt ?? Date.now());
+    const timestamp = Number.isFinite(candidateDate.getTime()) ? candidateDate.toISOString() : new Date().toISOString();
     const entry: DailyShiftEntry = {
-      timestamp: new Date().toISOString(),
+      timestamp,
       pulseId,
       phase1Choice,
       phase1ResponseTimeMs,
@@ -671,10 +677,11 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
     };
 
     // A fictional situation supports reflection, not personality inference.
-    setState((prev) => ({
-      ...prev,
-      dailyShiftLog: [...prev.dailyShiftLog, entry],
-    }));
+    const day = koreanDay(timestamp);
+    setState((prev) => {
+      if (prev.dailyShiftLog.some(item => item.pulseId === pulseId && koreanDay(item.timestamp) === day)) return prev;
+      return { ...prev, dailyShiftLog: [...prev.dailyShiftLog, entry] };
+    });
   };
 
   const recordCurationFeedback: PersonaContextValue['recordCurationFeedback'] =

@@ -1,6 +1,6 @@
 import React from 'react';
 import { act, create } from 'react-test-renderer';
-import { beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { DAILY_PULSE_QUESTIONS } from '../src/lib/domains-index';
 
 const store = vi.hoisted(() => ({ state: { dailyShiftLog: [] as any[] }, isHydrated: true, currentUserId: 'a', recordDailyPulseShift: vi.fn() }));
@@ -10,7 +10,11 @@ vi.mock('next/link', () => ({ default: ({ children }: any) => <span>{children}</
 import Page from '../src/app/daily/page';
 
 beforeEach(() => {
+  vi.useFakeTimers();
+  vi.setSystemTime(new Date('2026-12-02T07:00:00Z'));
+  store.recordDailyPulseShift.mockClear();
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() }); store.state.dailyShiftLog = []; store.isHydrated = true; });
+afterEach(()=>{vi.useRealTimers();vi.unstubAllGlobals();});
 it('restores completed pulse from persisted state without recording again', () => {
   store.state.dailyShiftLog = [{ timestamp: new Date().toISOString(), pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
   let view: any;
@@ -18,7 +22,7 @@ it('restores completed pulse from persisted state without recording again', () =
   expect(JSON.stringify(view.toJSON())).toContain('가상 상황을 읽고 선택을 바꾸셨네요');
   expect(JSON.stringify(view.toJSON())).toContain('2.1');
   expect(JSON.stringify(view.toJSON())).toContain('오늘의 답변은 성향 점수에 반영하지 않습니다');
-  expect(JSON.stringify(view.toJSON())).toContain(DAILY_PULSE_QUESTIONS[0].yesterdayInsight.keyTakeaway);
+  expect(JSON.stringify(view.toJSON())).toContain('보여주고 싶은 모습과 내가 편한 옷이 같았나요?');
   expect(JSON.stringify(view.toJSON())).toContain('더 살펴보기');
   expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
   act(() => view.unmount());
@@ -38,16 +42,18 @@ it('offers a new response for a previous-day completion', () => {
   expect(JSON.stringify(view.toJSON())).toContain('이 답변 선택하기');
   act(() => view.unmount());
 });
-it('unlocks a completed pulse when an open page crosses Korean midnight', () => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-11-10T14:59:59Z'));
-  store.state.dailyShiftLog = [{ timestamp: '2026-11-10T14:00:00Z', pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
+it('keeps yesterday’s answer and rotates the default when an open page crosses Korean midnight', () => {
+  vi.setSystemTime(new Date('2026-12-02T14:59:59Z'));
+  store.state.dailyShiftLog = [{ timestamp: '2026-12-02T14:00:00Z', pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
   let view: any;
   try {
     act(() => { view = create(<Page />); });
     expect(JSON.stringify(view.toJSON())).toContain('가상 상황을 읽고 선택을 바꾸셨네요');
     act(() => { vi.advanceTimersByTime(1000); });
     expect(JSON.stringify(view.toJSON())).toContain('이 답변 선택하기');
+    expect(JSON.stringify(view.toJSON())).toContain('두 영화 중 무엇을');
+    expect(store.state.dailyShiftLog).toHaveLength(1);
+    expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
   } finally {
     act(() => view?.unmount());
     vi.useRealTimers();
@@ -63,7 +69,7 @@ it('switches to each new question accessibly and keeps completed answers separat
   for (let index = 2; index < 8; index++) {
     const button = selectors().find((button: any) => JSON.stringify(button.props.children).includes(DAILY_PULSE_QUESTIONS[index].domainTitle));
     act(() => button.props.onClick());
-    expect(JSON.stringify(view.toJSON())).toContain(DAILY_PULSE_QUESTIONS[index].questionText);
+    expect(JSON.stringify(view.toJSON())).toContain(['방 한쪽','천천히 먹을','전시장','어느 연주','어떤 결말','여행지'][index-2]);
     expect(view.root.findAllByProps({ 'aria-pressed': true })).toHaveLength(1);
   }
   expect(JSON.stringify(view.toJSON())).toContain('3.2');
@@ -81,4 +87,19 @@ it.each([null,undefined,'bad',-1000])('never substitutes draft duration for an i
 it('preserves an actual saved zero duration',()=>{
  store.state.dailyShiftLog=[{timestamp:new Date().toISOString(),pulseId:DAILY_PULSE_QUESTIONS[0].id,phase1Choice:'A',phase2ChoiceAfterSocialProof:'B',phase1ResponseTimeMs:0}];let view:any;
  try{act(()=>{view=create(<Page/>);});expect(view.root.findAllByType('p').some((p:any)=>p.children.join('').includes('처음 고르기까지 0.0초'))).toBe(true);expect(store.state.dailyShiftLog[0].phase1ResponseTimeMs).toBe(0);}finally{act(()=>view?.unmount());}
+});
+
+it('ignores a stale submit that arrives after midnight even before the interval runs', () => {
+  vi.setSystemTime(new Date('2026-12-02T14:59:59Z'));
+  let view:any;
+  try {
+    act(()=>{view=create(<Page/>);});
+    act(()=>view.root.findByProps({'aria-labelledby':'daily-option-A'}).props.onClick());
+    const keep=view.root.findAllByType('button').find((b:any)=>b.children.join('').includes('처음 선택 유지'));
+    expect(keep).toBeDefined();
+    vi.setSystemTime(new Date('2026-12-02T15:00:00Z'));
+    act(()=>keep.props.onClick());
+    expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
+    expect(JSON.stringify(view.toJSON())).toContain('두 영화 중 무엇을');
+  } finally { act(()=>view?.unmount()); }
 });
