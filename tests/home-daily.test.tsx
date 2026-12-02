@@ -33,9 +33,8 @@ it('cancels an in-flight question transition when the room dialog closes', () =>
   let view: any;
   try {
     act(() => {view=create(<Page/>);});
-    const open=view.root.findAllByType('button').find((b:any) => b.props['aria-label'] === '패션 (코트와 거울)');
-    expect(open).toBeDefined();
-    act(() => open.props.onClick());
+    const fashion=ALL_MASTER_DOMAINS.find(domain=>domain.slug==='fashion')!;
+    act(() => view.root.findByType(DomainExplorer).props.onSelect(fashion.id));
     const option=view.root.findAllByType('button').find((b:any) => b.props['aria-labelledby']==='room-option-A');
     act(() => option.props.onClick());
     const close=view.root.findAllByType('button').find((b:any) => b.children.includes('방으로 돌아가기'));

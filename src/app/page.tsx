@@ -1023,32 +1023,8 @@ export default function HomePage() {
               </div>
             </div>
 
-            {/* All 12 Quick Buttons */}
-            <div className="mt-8 pt-5 border-t border-[#0042AF]/15">
-              <p className="text-[12px] font-semibold text-[#0042AF] mb-2.5">
-                전체 12개 분야 바로가기
-              </p>
-              <div className="flex flex-wrap gap-1.5">
-                {ROOM_OBJECTS.map((robj) => {
-                  const done = Boolean(state.completedDomains[robj.domainId]);
-                  return (
-                    <button
-                      key={robj.domainId}
-                      type="button"
-                      aria-label={`${robj.domainLabel} (${robj.shortObject})`}
-                      onClick={() => handleSelectRoomObject(robj.domainId)}
-                      className={`px-3 py-1 rounded-full text-[12px] font-medium transition-colors flex items-center gap-1.5 ${
-                        done
-                          ? 'bg-[#0042AF] text-[#FEF1D0]'
-                          : 'bg-[#FEF1D0]/80 text-[#010D6E] border border-[#0042AF]/35 hover:bg-[#FEF1D0]'
-                      }`}
-                    >
-                      <span>{robj.domainLabel}</span>
-                      <span className="opacity-70">({robj.shortObject})</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="mt-6 border-t border-[#0042AF]/15 pt-3">
+              <a href="#taste-fields" className="inline-flex min-h-11 items-center text-sm text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">다른 취향 분야 고르기 →</a>
             </div>
           </div>
         </div>
