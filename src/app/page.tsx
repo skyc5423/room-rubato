@@ -1,7 +1,6 @@
 'use client';
 
 import { NotebookReturn } from '@/components/NotebookReturn';
-import { koreanDay } from '@/lib/daily-date';
 import { recordedChoice } from '@/lib/recorded-choice';
 import { CurationSources } from '@/components/CurationSources';
 import { UnavailableResult } from '@/components/UnavailableResult';
@@ -12,7 +11,6 @@ import { recordedAxisScore } from '@/lib/result-evidence';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ALL_MASTER_DOMAINS,
-  DAILY_PULSE_QUESTIONS,
   getDomainById,
   predictUnplayedDomainPhenotype,
 } from '@/lib/domains-index';
@@ -36,7 +34,6 @@ export default function HomePage() {
     isHydrated,
     currentUserId,
     recordQuestionChoice,
-    recordDailyPulseShift,
     recordCurationFeedback,
   } = usePersonaStore();
 
@@ -67,16 +64,6 @@ export default function HomePage() {
     cancelPendingChoice();
     return cancelPendingChoice;
   }, [currentUserId]);
-
-  // Section 3: Daily question state
-  const [activePulseIdx, setActivePulseIdx] = useState(0);
-  const [draftPulsePhase, setPulsePhase] = useState<'initial' | 'nudge' | 'letter'>(
-    'initial'
-  );
-  const [draftPhase1Choice, setPhase1Choice] = useState<'A' | 'B' | null>(null);
-  const [draftPhase1Rt, setPhase1Rt] = useState<number>(1500);
-  const [draftPhase2Choice, setPhase2Choice] = useState<'A' | 'B' | null>(null);
-  const pulseStartRef = useRef<number>(Date.now());
 
   const completedDomainIds = useMemo(
     () => Object.keys(state.completedDomains).map(Number),
@@ -276,50 +263,6 @@ export default function HomePage() {
     else if (novelty!==undefined&&novelty <= -0.2) lines.push('이번 응답에서는 새로운 시도보다 익숙한 스타일을 더 골랐어요.');
     return lines;
   }, [state.layer3Vector, completedDomainIds.length]);
-
-  const currentPulse =
-    DAILY_PULSE_QUESTIONS[activePulseIdx] ?? DAILY_PULSE_QUESTIONS[0];
-
-  const [today, setToday] = useState(() => koreanDay(Date.now()));
-  useEffect(() => {
-    const refreshDay = () => setToday(koreanDay(Date.now()));
-    const timer = setInterval(refreshDay, 1000);
-    window.addEventListener('focus', refreshDay);
-    return () => { clearInterval(timer); window.removeEventListener('focus', refreshDay); };
-  }, []);
-  useEffect(() => {
-    setPulsePhase('initial');
-    setPhase1Choice(null);
-    setPhase2Choice(null);
-    pulseStartRef.current = Date.now();
-  }, [currentUserId, today]);
-  const savedPulse = state.dailyShiftLog.filter(
-    (entry) => entry.pulseId === currentPulse.id && koreanDay(entry.timestamp) === today
-  ).at(-1);
-  const pulsePhase = savedPulse ? 'letter' : draftPulsePhase;
-  const phase1Choice = savedPulse?.phase1Choice ?? draftPhase1Choice;
-  const phase2Choice = savedPulse?.phase2ChoiceAfterSocialProof ?? draftPhase2Choice;
-  const phase1Rt = savedPulse?.phase1ResponseTimeMs ?? draftPhase1Rt;
-
-  const handlePulsePhase1 = (choice: 'A' | 'B') => {
-    if (!isHydrated || savedPulse) return;
-    const rt = Math.max(300, Date.now() - pulseStartRef.current);
-    setPhase1Choice(choice);
-    setPhase1Rt(rt);
-    setPulsePhase('nudge');
-  };
-
-  const handlePulsePhase2 = (finalChoice: 'A' | 'B') => {
-    if (!isHydrated || savedPulse || !phase1Choice) return;
-    setPhase2Choice(finalChoice);
-    recordDailyPulseShift({
-      pulseId: currentPulse.id,
-      phase1Choice,
-      phase1ResponseTimeMs: phase1Rt,
-      phase2ChoiceAfterSocialProof: finalChoice,
-    });
-    setPulsePhase('letter');
-  };
 
   return (
     <div className="w-full">
@@ -872,7 +815,7 @@ export default function HomePage() {
       <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
         <div className="mb-4 flex flex-wrap gap-x-5 text-sm font-semibold text-[#0042AF]">
           <a href="/explore" className="inline-flex min-h-11 items-center underline underline-offset-4">관찰 콘텐츠 둘러보기</a>
-          <a href="/daily" className="inline-flex min-h-11 items-center underline underline-offset-4">오늘의 질문</a>
+          <a id="yesterday-letter" href="/daily" className="inline-flex min-h-11 items-center underline underline-offset-4">오늘의 질문</a>
         </div>
         <NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" />
       </div>
@@ -1094,179 +1037,6 @@ export default function HomePage() {
         <div className="mt-6 flex justify-end"><SurveyResetControl className="text-sm text-[#0042AF] underline underline-offset-4"/></div>
       </section>
 
-      {/* =====================================================================
-          SCENE 3: DAILY QUESTION — MY CHOICE VS OTHER PEOPLE
-         ===================================================================== */}
-      <section
-        id="yesterday-letter"
-        className="py-16 sm:py-20 px-5 sm:px-8 max-w-[1140px] mx-auto"
-      >
-        <div className="paper-sheet rounded-[28px] p-7 sm:p-11 relative">
-          <div className="flex flex-wrap items-center justify-between gap-4 pb-6 mb-7 border-b border-[#0042AF]/15">
-            <div>
-              <p className="text-[13px] font-bold text-[#0042AF] mb-1">
-                {DAILY_PULSE_QUESTIONS.length}개 질문 중 하나를 골라보세요. 같은 질문에도 다음 날 다시 답할 수 있어요.
-              </p>
-              <h2 className="font-editorial text-[24px] sm:text-[28px] text-[#010D6E]">
-                오늘의 질문 — 상황이 달라지면 내 선택도 바뀔까?
-              </h2>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2" role="group" aria-label="오늘의 질문 선택">
-              {DAILY_PULSE_QUESTIONS.map((q, idx) => (
-                <button
-                  key={q.id}
-                  type="button"
-                  aria-pressed={activePulseIdx === idx}
-                  onClick={() => {
-                    setActivePulseIdx(idx);
-                    setPulsePhase('initial');
-                    setPhase1Choice(null);
-                    setPhase2Choice(null);
-                    pulseStartRef.current = Date.now();
-                  }}
-                  className={`px-3.5 py-1.5 rounded-full text-[12.5px] transition-colors ${
-                    activePulseIdx === idx
-                      ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold'
-                      : 'bg-[#FEF1D0] text-[#010D6E] hover:bg-[#F6E2B3]'
-                  }`}
-                >
-                  질문 {idx + 1} · {q.domainTitle}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {!isHydrated && <p role="status">저장된 응답을 불러오는 중입니다.</p>}
-          {isHydrated && pulsePhase === 'initial' && (
-            <div>
-              <p className="text-[13px] text-terracotta-ink font-semibold mb-2">
-                {currentPulse.dayLabel}
-              </p>
-              <h3 className="font-editorial text-[20px] sm:text-[23px] text-[#010D6E] leading-snug mb-6">
-                Q. {currentPulse.questionText}
-              </h3>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-4">
-                {(['A', 'B'] as const).map((key) => {
-                  const opt =
-                    key === 'A' ? currentPulse.optionA : currentPulse.optionB;
-                  return (
-                    <button
-                      key={key}
-                      type="button"
-                      onClick={() => handlePulsePhase1(key)}
-                      className="paper-postcard text-left rounded-2xl p-6 flex flex-col justify-between group"
-                    >
-                      <div>
-                        <SpecimenPlate
-                          variant={key}
-                          domainId={currentPulse.domainId}
-                          questionId={currentPulse.id}
-                          visualTone={opt.label}
-                        />
-                        <h4 className="font-editorial text-[18px] text-[#010D6E] leading-snug mb-2">
-                          {opt.label}
-                        </h4>
-                        <p className="text-[13.5px] text-[#010D6E]/75">
-                          {opt.desc}
-                        </p>
-                      </div>
-                      <div className="mt-5 pt-3 border-t border-[#0042AF]/15 flex items-center justify-between text-[13.5px] font-semibold text-[#0042AF]">
-                        <span>이쪽으로 선택하기</span>
-                        <span>→</span>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {pulsePhase === 'nudge' && phase1Choice && (
-            <div className="max-w-[760px] mx-auto py-4">
-              <p className="text-[13px] font-bold text-terracotta-ink mb-2">
-                가상 상황에서 다시 골라보기
-              </p>
-              <h3 className="font-editorial text-[20px] sm:text-[22px] text-[#010D6E] leading-relaxed mb-4">
-                {currentPulse.socialProofNudge.nudgePrompt}
-              </h3>
-              <p className="text-[14px] text-[#0042AF]/85 mb-6">
-                처음에는 <strong>{phase1Choice}</strong>를 골랐어요. 가상 상황을 읽고, 답을 유지할지 바꿀지 선택해 주세요.
-              </p>
-
-              <div className="flex flex-col sm:flex-row gap-3.5">
-                <button
-                  type="button"
-                  onClick={() => handlePulsePhase2(phase1Choice)}
-                  className="btn-cobalt px-6 py-3 text-[14px] justify-center"
-                >
-                  처음 고른 {phase1Choice} 유지하기
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    handlePulsePhase2(phase1Choice === 'A' ? 'B' : 'A')
-                  }
-                  className="btn-cream px-6 py-3 text-[14px] justify-center"
-                >
-                  다른 쪽({phase1Choice === 'A' ? 'B' : 'A'}
-                  )으로 바꾸기
-                </button>
-              </div>
-            </div>
-          )}
-
-          {pulsePhase === 'letter' && (
-            <div className="space-y-6">
-              <div className="rounded-2xl bg-[#FEF1D0]/70 border border-[#0042AF]/25 p-5 sm:p-6">
-                <p className="text-[13px] text-terracotta-ink font-semibold mb-1">
-                  나의 선택 결과
-                </p>
-                <p className="font-editorial text-[17px] text-[#010D6E]">
-                  {phase1Choice === phase2Choice
-                    ? `가상 상황을 읽은 뒤에도 처음 고른 선택 ${phase2Choice}를 그대로 유지하셨습니다.`
-                    : `처음에는 선택 ${phase1Choice}를 고르셨다가, 가상 상황을 읽고 선택 ${phase2Choice}로 바꾸셨습니다.`}
-                </p>
-              </div>
-
-              <div className="rounded-2xl bg-[#FFFDF7] border border-[#0042AF]/20 p-6 sm:p-8 space-y-3.5">
-                <p className="text-[13px] font-bold text-[#0042AF]">
-                  선택 뒤에 남는 질문 · 편집 노트
-                </p>
-                <h4 className="font-editorial text-[19px] sm:text-[21px] text-[#010D6E] leading-snug">
-                  {currentPulse.yesterdayInsight.questionSummary}
-                </h4>
-                <p className="text-[14.5px] text-[#010D6E]/80 leading-[1.7]">
-                  {currentPulse.yesterdayInsight.crowdMajorityText}
-                </p>
-                <p className="text-[14.5px] text-[#010D6E] font-medium leading-[1.7] pl-4 border-l-2 border-[#D4653B]">
-                  {currentPulse.yesterdayInsight.personaDivergenceText}
-                </p>
-                <p className="text-[13.5px] text-[#0042AF] pt-1">
-                  · {currentPulse.yesterdayInsight.keyTakeaway}
-                </p>
-              </div>
-
-              <div className="flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setActivePulseIdx((idx) => (idx + 1) % DAILY_PULSE_QUESTIONS.length);
-                    setPulsePhase('initial');
-                    setPhase1Choice(null);
-                    setPhase2Choice(null);
-                    pulseStartRef.current = Date.now();
-                  }}
-                  className="text-[13px] font-semibold text-[#0042AF] underline underline-offset-4"
-                >
-                  다른 질문 보기
-                </button>
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
     </div>
   );
 }

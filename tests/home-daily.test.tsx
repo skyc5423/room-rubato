@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { SurveyResetControl } from '../src/components/SurveyResetControl';
 import { RoomCanvas } from '../src/components/RoomCanvas';
 import { DomainExplorer } from '../src/components/DomainExplorer';
-import { DAILY_PULSE_QUESTIONS, ALL_MASTER_DOMAINS } from '../src/lib/domains-index';
+import { ALL_MASTER_DOMAINS } from '../src/lib/domains-index';
 
 const store = vi.hoisted(() => ({ state: { dailyShiftLog: [] as any[], completedDomains: {}, layer3Vector: {}, layer1Vector: {}, layer2Vector: {}, choiceTelemetryLog: [], curationFeedbackLog: [] }, isHydrated: true, currentUserId: 'a', recordQuestionChoice: vi.fn(), recordDailyPulseShift: vi.fn(), deletePersonaData: vi.fn() }));
 vi.mock('../src/lib/persona-store', () => ({ usePersonaStore: () => store }));
@@ -17,46 +17,16 @@ import Page from '../src/app/page';
 
 beforeEach(() => {
   vi.stubGlobal('window', { addEventListener: vi.fn(), removeEventListener: vi.fn() }); store.state.dailyShiftLog = []; store.isHydrated = true; });
-it('restores completed pulse from persisted state without recording again', () => {
-  store.state.dailyShiftLog = [{ timestamp: new Date().toISOString(), pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
-  let view: any;
-  act(() => { view = create(<Page />); });
-  expect(JSON.stringify(view.toJSON())).toContain('처음에는 선택 A를 고르셨다가');
-
-  expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
-  act(() => view.unmount());
-});
-it('does not offer answer controls until hydration completes', () => {
-  store.isHydrated = false;
-  let view: any;
-  act(() => { view = create(<Page />); });
-  expect(JSON.stringify(view.toJSON())).toContain('저장된 응답을 불러오는 중입니다.');
-  act(() => view.unmount());
-});
-
-it('offers a new response for a previous-day completion', () => {
-  store.state.dailyShiftLog = [{ timestamp: '2020-01-01T12:00:00Z', pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
-  let view: any;
-  act(() => { view = create(<Page />); });
-  expect(JSON.stringify(view.toJSON())).toContain('오늘의 질문 · 옷과 첫인상');
-  act(() => view.unmount());
-});
-it('unlocks a completed pulse when an open page crosses Korean midnight', () => {
-  vi.useFakeTimers();
-  vi.setSystemTime(new Date('2026-11-10T14:59:59Z'));
-  store.state.dailyShiftLog = [{ timestamp: '2026-11-10T14:00:00Z', pulseId: DAILY_PULSE_QUESTIONS[0].id, phase1Choice: 'A', phase2ChoiceAfterSocialProof: 'B', phase1ResponseTimeMs: 2100 }];
+it('provides one route to the daily question without duplicating controls or writes on home', () => {
   let view: any;
   try {
     act(() => { view = create(<Page />); });
-    expect(JSON.stringify(view.toJSON())).toContain('처음에는 선택 A를 고르셨다가');
-    act(() => { vi.advanceTimersByTime(1000); });
-    expect(JSON.stringify(view.toJSON())).toContain('오늘의 질문 · 옷과 첫인상');
-  } finally {
-    act(() => view?.unmount());
-    vi.useRealTimers();
-  }
+    const entry = view.root.findByProps({id: 'yesterday-letter'});
+    expect(entry.props.href).toBe('/daily');
+    expect(view.root.findAllByProps({'aria-label': '오늘의 질문 선택'})).toHaveLength(0);
+    expect(store.recordDailyPulseShift).not.toHaveBeenCalled();
+  } finally { act(() => view?.unmount()); }
 });
-
 
 it('cancels an in-flight question transition when the room dialog closes', () => {
   vi.useFakeTimers();

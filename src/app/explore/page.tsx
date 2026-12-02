@@ -20,6 +20,12 @@ export default function ExplorePage(){
   <nav aria-label="콘텐츠 종류" className="my-6 flex flex-wrap gap-x-6 gap-y-2">
    <Link className={linkStyle} href="/explore#compare-content">작품을 나란히</Link><Link className={linkStyle} href="/explore#try-content">직접 바꿔 보기</Link><Link className={linkStyle} href="/explore#read-content">말을 자세히</Link>
   </nav>
+  <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-5">
+   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일</p>
+   <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
+   <p className="mt-2 text-sm leading-6">호쿠사이의 같은 목판화를 찍은 두 판에선 후지산 위 하늘이 다르게 보여요.</p>
+   <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
+  </section>
   <section id="compare-content" aria-labelledby="compare-title" className="scroll-mt-36 py-7">
    <p className="text-sm text-[#0042AF]">01 · 실제 작품 비교</p><h2 id="compare-title" className="mt-2 text-2xl font-semibold">작품을 나란히</h2>
    <p className="mt-3 max-w-3xl text-sm leading-6">전체와 세부를 번갈아 보고, 설명은 나중에 펼쳐보세요. 비교 감상 화면은 선택과 완료 기록을 저장하지 않습니다.</p>
@@ -42,8 +48,10 @@ export default function ExplorePage(){
    <article className={`${cardStyle} mt-5 max-w-3xl`}><p className="text-xs text-[#0042AF]">가상 예문 3개 · 저장 없음</p><h3 className="mt-3 text-xl font-semibold">풍미의 언어</h3><p className="my-4 text-sm leading-6">‘고소하다’, ‘산뜻하다’, ‘알싸하다’. 무엇을 느꼈다는 말인지, 좋다는 평가인지 나누어 읽어보세요. 식품이나 향 제품을 준비할 필요는 없어요.</p><Link data-explore-destination href="/observe/flavor" className={linkStyle}>감각과 평가 나눠 읽기 →</Link></article>
    <article className={`${cardStyle} mt-5 max-w-3xl`}><p className="text-xs text-[#0042AF]">패션 · 섬유와 짜임 · 저장 없음</p><h3 className="mt-3 text-xl font-semibold">실크와 새틴은 같은 종류의 말일까요?</h3><p className="my-4 text-sm leading-6">무엇으로 만들었는지와 어떻게 짰는지를 나눠보세요. 가상 옷감 설명과 직접 만든 도식으로 살펴봅니다. 실제 원단이나 구매는 필요 없어요.</p><Link data-explore-destination href="/observe/fibre-weave" className={linkStyle}>섬유와 짜임 나눠 보기 →</Link></article>
   </section>
+  <details className="border-t border-[#0042AF]/25 py-4">
+   <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">지난 관찰 01 보기</summary>
   <section aria-labelledby="weekly-observation-title" className="border-t border-[#0042AF]/25 py-7">
-   <p className="text-sm text-[#0042AF]">이번 주의 관찰 01 · 세 가지를 천천히</p>
+   <p className="text-sm text-[#0042AF]">지난 관찰 01 · 세 가지를 천천히</p>
    <h2 id="weekly-observation-title" className="mt-2 text-xl font-semibold">‘좋다’고 말하기 전, 하나만 나눠 보기</h2>
    <p className="mt-3 max-w-3xl text-sm leading-7">옷의 재료와 짜임, 맛의 감각과 평가, 그림의 또렷한 경계와 흐려지는 경계. 익숙한 말 하나를 나눠보세요. 로그인이나 준비물 없이, 한 번에 하나만 살펴봐도 괜찮아요.</p>
    <ol className="mt-4 grid gap-4 md:grid-cols-3">
@@ -53,6 +61,7 @@ export default function ExplorePage(){
    </ol>
    <p className="mt-4 max-w-3xl text-xs leading-6">이 세 화면은 선택이나 완료 기록을 저장하지 않아요. 다음에 돌아오고 싶다면 이 페이지를 브라우저에 북마크해 두세요. 다시 볼 때는 첫 옷감 설명에서 ‘설명에 없는 정보는 무엇일까?’를 찾아봐도 좋아요.</p>
   </section>
+  </details>
   <section aria-labelledby="survey-door-title" className="border-t border-[#0042AF]/25 py-7"><h2 id="survey-door-title" className="text-xl font-semibold">내 선택부터 살펴보고 싶다면</h2><p className="mt-3 max-w-3xl text-sm leading-6">방의 물건에서 12개 분야의 질문을 열 수 있어요. 완료한 응답은 기기 또는 로그인 계정에 저장됩니다. 결과는 정해진 가중치로 요약한 것으로, 심리 검사나 진단이 아닙니다.</p><div className="mt-3 flex flex-wrap gap-x-6"><Link href="/#room-stage" className={linkStyle}>방에서 분야 고르기 →</Link><Link href="/#threads-spread" className={linkStyle}>분야 사이의 취향 연결 보기 →</Link></div></section>
   <aside className="mt-4 rounded-2xl border border-[#0042AF]/25 p-5 text-sm leading-6"><p>정답이나 취향 등급을 매기는 목차가 아닙니다. 모두 마칠 필요도 없어요. 하나의 단서를 고르고, 다음에 다른 장면에서 다시 찾아보세요.</p><Link className={`${linkStyle} mt-2`} href="/privacy">기록의 저장·삭제 범위 확인하기 →</Link></aside>
  </div>;
