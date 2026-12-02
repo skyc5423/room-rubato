@@ -23,7 +23,7 @@ export const metadata: Metadata = {
 
 export default function RagtimeObservation() {
   return <article className="mx-auto max-w-3xl px-5 pb-16 pt-6 text-[#010D6E] sm:px-8 sm:pt-32">
-    <p className="text-xs font-semibold text-[#0042AF]">음악 관찰 · 약 2분 · 저장 없음</p>
+    <p className="text-xs font-semibold text-[#0042AF]">음악 관찰 · 리듬 두 가지 · 저장 없음</p>
     <h1 className="mt-1 font-editorial text-3xl leading-tight sm:text-5xl">발은 같은 박자, 소리는 다른 자리</h1>
     <p className="mt-3 text-sm leading-6 sm:text-base">발로 일정하게 박을 짚어 보세요. 높은 소리가 발과 동시에 나는지, 발을 한 번 짚고 다음에 짚기 전에 나는지 들어 보세요.</p>
     <RhythmListening />

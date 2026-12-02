@@ -22,14 +22,14 @@ export default function ExplorePage(){
    <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base">그림을 나란히 보거나, 빛과 색을 직접 바꿔 보세요.</p>
   </header>
   <section aria-labelledby="first-visit-title" className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
-   <p className="text-sm font-semibold text-[#0042AF]">처음이라면 · 약 3분</p>
+   <p className="text-sm font-semibold text-[#0042AF]">처음이라면 · 두 번 고르기</p>
    <h2 id="first-visit-title" className="mt-2 text-xl font-semibold">같은 원인데 왜 하나만 입체로 보일까요?</h2>
    <Link href="/notes?lesson=light" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0042AF] px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">명암 바꿔 보기 →</Link>
    <p className="mt-3 text-xs leading-6">로그인 없이 시작해요. 보기만 하면 활동 기록은 남지 않아요. 선택과 메모는 기본적으로 이 브라우저에 저장돼요.</p>
   </section>
   <ExploreNotebookReturn />
   <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-4">
-   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 약 2분</p>
+   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 그림 두 장</p>
    <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
    <p className="mt-2 text-sm leading-6">호쿠사이의 두 인쇄본을 보세요. 후지산 위 하늘은 어느 쪽이 더 밝나요?</p>
    <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
@@ -45,7 +45,7 @@ export default function ExplorePage(){
    <p className="text-sm text-[#0042AF]">01 · 실제 작품 비교</p><h2 id="compare-title" className="mt-2 text-2xl font-semibold">작품을 나란히</h2>
    <p className="mt-3 max-w-3xl text-sm leading-6">전체와 세부를 번갈아 보고, 설명은 나중에 펼쳐보세요. 비교 감상 화면은 선택과 완료 기록을 저장하지 않습니다.</p>
    <div className="mt-5 grid gap-4 md:grid-cols-2">{artworkComparisons.map((item,index)=><article key={item.slug} className={cardStyle}>
-    <p className="text-xs text-[#0042AF]">작품 2점 · 약 3분 · 저장 없음</p><h3 className="mt-3 font-editorial text-xl">{item.title}</h3>
+    <p className="text-xs text-[#0042AF]">작품 두 점 · 저장 없음</p><h3 className="mt-3 font-editorial text-xl">{item.title}</h3>
     <p className="my-4 text-sm leading-6">{item.cue}</p><Link data-explore-destination href={`/compare/${item.slug}`} className={`${linkStyle} mt-auto`}>{index===0?'빛과 경계 비교하기':'시선과 구도 비교하기'} →</Link>
    </article>)}</div>
   </section>
@@ -58,7 +58,7 @@ export default function ExplorePage(){
     <Link href="/observe/two-tones" className={`${linkStyle} text-sm`}>두 음을 따로 따라가 보기 →</Link>
    </div>
    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasteLessons.map(lesson=><article key={lesson.id} className={cardStyle}>
-    <p className="text-xs text-[#0042AF]">{lesson.category} · 약 {lesson.minutes}분 · 기록 가능</p><h3 className="mt-3 text-lg font-semibold">{lesson.title}</h3><p className="my-3 text-sm leading-6">{lesson.subtitle}</p>
+    <p className="text-xs text-[#0042AF]">{lesson.category} · 두 번 고르기</p><h3 className="mt-3 text-lg font-semibold">{lesson.title}</h3><p className="my-3 text-sm leading-6">{lesson.subtitle}</p>
     <Link data-explore-destination href={`/notes?lesson=${lesson.id}`} className={`${linkStyle} mt-auto`}>{lesson.term.split(' · ')[0]} 살펴보기 →</Link>
    </article>)}</div>
    <Link href="/notes" className={`${linkStyle} mt-5`}>관찰실에서 내 기록과 이어 보기 →</Link>

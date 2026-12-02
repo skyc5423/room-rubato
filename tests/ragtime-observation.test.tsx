@@ -5,7 +5,7 @@ import Ragtime, { metadata } from '@/app/observe/ragtime/page';
 
 it('offers a no-storage sound comparison and publishes the exact optional source links', () => {
   const html = renderToStaticMarkup(<Ragtime />);
-  expect(html).toContain('약 2분 · 저장 없음');
+  expect(html).toContain('리듬 두 가지 · 저장 없음');
   expect(html).toContain('기준 박만 듣기');
   expect(html).toContain('소리 없이 위치 비교하기');
   expect(html).toContain('https://www.loc.gov/item/2023864185/');

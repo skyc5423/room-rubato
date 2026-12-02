@@ -17,7 +17,7 @@ const quietLink = 'inline-flex min-h-11 items-center underline underline-offset-
 
 export default function TwoWaves() {
   return <article className="mx-auto max-w-4xl px-5 pb-16 pt-6 text-[#010D6E] sm:px-8 sm:pt-32">
-    <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 그림 두 장 · 약 2분</p>
+    <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 그림 두 장 · 저장 없음</p>
     <h1 className="mt-1 font-editorial text-3xl leading-tight sm:text-5xl">같은 파도, 다른 인상</h1>
     <p className="mt-3 text-sm leading-6 sm:text-base">두 판에서 후지산부터 찾아보세요. 산을 둘러싼 하늘은 어느 쪽이 더 밝게 보이나요?</p>
     <div className="mt-4 grid grid-cols-2 gap-3 sm:gap-6">

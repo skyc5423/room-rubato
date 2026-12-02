@@ -23,7 +23,7 @@ export function ArtworkComparison({study}: {study: ArtworkComparisonData}) {
   return (
     <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-32 text-[#010D6E] sm:px-8">
       <header className="max-w-xl">
-        <p className="text-sm text-[#0042AF]">작품 비교 · 약 3분</p>
+        <p className="text-sm text-[#0042AF]">작품 두 점 · 저장 없음</p>
         <h1 className="mt-1 font-editorial text-3xl font-semibold leading-tight sm:text-4xl">{study.title}</h1>
         <p className="mt-2 max-w-prose text-sm leading-6 sm:text-base">{firstLooks[study.slug] ?? study.cue}</p>
       </header>

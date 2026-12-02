@@ -16,7 +16,7 @@ export function HomeObservationPreview({embedded=false}:{embedded?:boolean}={}) 
       <div className="mx-auto max-w-6xl">
         <div className={`mb-6 flex flex-col gap-4 ${embedded?'':'md:flex-row md:items-end md:justify-between'}`}>
           <div className="max-w-2xl">
-            <p className="text-sm font-semibold text-[#0042AF]">두 작품 사이 · 약 3분</p>
+            <p className="text-sm font-semibold text-[#0042AF]">작품 두 점</p>
             <h2 id={headingId} className="mt-2 text-2xl font-semibold leading-snug sm:text-3xl">빛이 만드는 경계</h2>
             <p className="mt-3 text-base leading-7">주전자의 테두리와 물 위의 반사를 번갈아 보세요. 어디가 또렷하고, 어디가 이어져 보이나요?</p>
           </div>
