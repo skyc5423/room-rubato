@@ -3,6 +3,7 @@ import './globals.css';
 import { PersonaProvider } from '@/lib/persona-store';
 import { AuthReturnNotice } from '@/components/AuthReturnNotice';
 import { Navbar } from '@/components/Navbar';
+import { ExploreBackPosition } from '@/components/ExploreBackPosition';
 import { PersonaSyncStatus } from '@/components/PersonaSyncStatus';
 
 export const metadata: Metadata = {
@@ -30,6 +31,7 @@ export default function RootLayout({
         <a href="#main-content" className="skip-link">본문으로 바로가기</a>
         <PersonaProvider>
           <Navbar />
+          <ExploreBackPosition />
           <PersonaSyncStatus />
           <main id="main-content" tabIndex={-1} className="flex-1 relative z-10"><AuthReturnNotice />{children}</main>
           <footer className="border-t border-[#0042AF]/15 bg-[#F6E2B3]/40">
