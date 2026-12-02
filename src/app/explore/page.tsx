@@ -34,6 +34,10 @@ export default function ExplorePage(){
    <p className="mt-2 text-sm leading-6">호쿠사이의 두 인쇄본을 보세요. 후지산 위 하늘은 어느 쪽이 더 밝나요?</p>
    <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
   </section>
+  <p className="mt-3 text-sm leading-6">
+   <Link href="/daily" className={linkStyle}>오늘의 질문 답해 보기 →</Link>
+   <span className="ml-2 text-[#4F5270]">먼저 고르고, 다른 관점을 읽어 보세요.</span>
+  </p>
   <nav aria-label="콘텐츠 종류" className="my-6 flex flex-wrap gap-x-6 gap-y-2">
    <Link className={linkStyle} href="/explore#compare-content">작품을 나란히</Link><Link className={linkStyle} href="/explore#try-content">직접 바꿔 보기</Link><Link className={linkStyle} href="/explore#read-content">말을 자세히</Link>
   </nav>
