@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { ExploreBackPosition } from '@/components/ExploreBackPosition';
 import { ExploreNotebookReturn } from '@/components/NotebookReturn';
 import { tasteLessons } from '@/lib/taste-lessons';
 import { artworkComparisons } from '@/lib/artwork-comparisons';
@@ -17,6 +18,7 @@ const linkStyle='inline-flex min-h-11 items-center underline underline-offset-4 
 const cardStyle='flex min-w-0 flex-col rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6';
 export default function ExplorePage(){
  return <div data-explore className="mx-auto max-w-6xl px-5 pb-20 pt-5 text-[#010D6E] sm:px-8 sm:pt-36">
+  <ExploreBackPosition />
   <header className="max-w-3xl">
    <h1 className="font-editorial text-3xl leading-tight sm:text-5xl">콘텐츠 둘러보기</h1>
    <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base">그림을 나란히 보거나, 빛과 색을 직접 바꿔 보세요.</p>
