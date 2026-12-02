@@ -52,15 +52,23 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
   const stageHeading = useRef<HTMLHeadingElement>(null);
   const completedHeading = useRef<HTMLHeadingElement>(null);
   const requestedFocus = useRef<{ lessonId: string; target: 'stage' | 'complete' } | null>(null);
+  const unsavedJournal = useRef(new Map<string, { base?: JournalEntry; entry: JournalEntry }>());
+  function journalWithUnsaved(value: TasteJournal): TasteJournal {
+    if (!unsavedJournal.current.size) return value;
+    return { ...value, entries: { ...value.entries, ...Object.fromEntries(
+      [...unsavedJournal.current].map(([id, pending]) => [id, pending.entry])
+    ) } };
+  }
   const hadLesson = useRef(false);
   useEffect(()=>{
     if (!isHydrated) return;
+    unsavedJournal.current.clear();
     try { setJournal(parseJournal(localStorage.getItem(journalKey(owner))));setStorageError(''); }
     catch { setJournal(emptyJournal());setStorageError('브라우저 저장소를 사용할 수 없어요. 이번 탐색은 가능하지만 창을 닫으면 기록이 사라질 수 있어요.'); }
     try { setHasRestoreBackup(!!localStorage.getItem(`${journalKey(owner)}:before-cloud-restore`)); } catch { setHasRestoreBackup(false); }
     try{const value=parseNotebookDraft(sessionStorage.getItem(notebookDraftKey(owner)));setRecovery(value?{owner,value}:null);setDraftStorageError('');}catch{setRecovery(null);setDraftStorageError('이 탭에 임시 수정을 보관할 수 없어요. 이동하거나 새로고침하기 전에 수정 내용을 저장하거나 복사해 주세요.');}
     setLoadedOwner(owner);setDraftEntry(null);setSelected(readLessonUrl());setStage(0);setVariation(60);setNotice('');
-    const sync = (event: StorageEvent) => { if(event.key===journalKey(owner)) setJournal(parseJournal(event.newValue)); };
+    const sync = (event: StorageEvent) => { if(event.key===journalKey(owner)) setJournal(journalWithUnsaved(parseJournal(event.newValue))); };
     window.addEventListener('storage',sync);return ()=>window.removeEventListener('storage',sync);
   },[owner,isHydrated]);
   const ready = isHydrated && loadedOwner===owner;
@@ -186,18 +194,46 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
     if(pendingRecovery?.entry.lessonId===id&&!draftEntry){setDraftStorageError('먼저 남아 있는 임시 수정을 이어가거나 버려주세요.');return false;}
     if(draftEntry?.lessonId===id&&!commitDraft){setDraftEntry({...draftEntry,...patch,updatedAt:new Date().toISOString()});return true;}
     const version = tasteLessons.find(n=>n.id===id)!.version;
-    let base=journal;
-    if(commitDraft&&draftEntry){
-      try{
-        base=parseJournal(localStorage.getItem(journalKey(owner)));
-        if(JSON.stringify(base.entries[id])!==JSON.stringify(draftBase.current)){setJournal(base);setNotice('다른 탭에서 기록이 바뀌었어요. 현재 수정은 저장하지 않았습니다. 메모를 따로 보관한 뒤 수정을 취소하고 최신 기록을 확인해 주세요.');return false;}
-      }catch{setNotice('기존 기록을 확인할 수 없어 수정을 저장하지 않았어요. 메모를 따로 보관해 주세요.');return false;}
+    const pending = unsavedJournal.current.get(id);
+    const saveWarning = '기록을 브라우저에 저장하지 못했어요. 창을 닫기 전에 내보내기로 보관해 주세요.';
+    const rememberUnsent = (baseEntry: JournalEntry | undefined, updated: TasteJournal) => {
+      unsavedJournal.current.set(id, { base: pending ? pending.base : baseEntry, entry: updated.entries[id] });
+      setJournal(journalWithUnsaved(updated));
+      setStorageError(saveWarning);
+    };
+    let base: TasteJournal;
+    try { base=parseJournal(localStorage.getItem(journalKey(owner))); }
+    catch {
+      if (commitDraft) {
+        if (draftEntry) setNotice('기존 기록을 확인할 수 없어 수정을 저장하지 않았어요. 메모를 따로 보관해 주세요.');
+        else setStorageError(saveWarning);
+        return false;
+      }
+      rememberUnsent(journal.entries[id],updateJournal(journal,id,version,patch));
+      return false;
     }
-    try { if(!storageError) base=parseJournal(localStorage.getItem(journalKey(owner))); } catch { /* in-memory fallback */ }
-    const updated=updateJournal(base,id,version,patch);
-    if(!commitDraft)setJournal(updated);
-    try {localStorage.setItem(journalKey(owner),JSON.stringify(updated));setJournal(updated);setStorageError('');return true;}
-    catch {setStorageError(commitDraft?'수정을 저장하지 못했어요. 수정 중인 메모를 복사해 보관해 주세요. 기존 기록은 유지됩니다.':'기록을 브라우저에 저장하지 못했어요. 창을 닫기 전에 내보내기로 보관해 주세요.');return false;}
+    if (commitDraft && draftEntry && JSON.stringify(base.entries[id])!==JSON.stringify(draftBase.current)) {
+      setJournal(journalWithUnsaved(base));
+      setNotice('다른 탭에서 기록이 바뀌었어요. 현재 수정은 저장하지 않았습니다. 메모를 따로 보관한 뒤 수정을 취소하고 최신 기록을 확인해 주세요.');
+      return false;
+    }
+    if (pending && JSON.stringify(base.entries[id])!==JSON.stringify(pending.base)) {
+      setJournal(journalWithUnsaved(base));
+      setStorageError('다른 탭에서 이 활동 기록을 바꿨어요. 덮어쓰지 않았어요. 현재 내용은 창을 닫기 전에 내보내기로 보관해 주세요.');
+      return false;
+    }
+    const updated=updateJournal(base,id,version,{...pending?.entry,...patch});
+    try {
+      localStorage.setItem(journalKey(owner),JSON.stringify(updated));
+      unsavedJournal.current.delete(id);
+      setJournal(journalWithUnsaved(updated));
+      setStorageError(unsavedJournal.current.size ? saveWarning : '');
+      return true;
+    } catch {
+      if (commitDraft) setStorageError(draftEntry ? '수정을 저장하지 못했어요. 수정 중인 메모를 복사해 보관해 주세요. 기존 기록은 유지됩니다.' : saveWarning);
+      else rememberUnsent(base.entries[id],updated);
+      return false;
+    }
   }
   function open(n:TasteLesson) {
     if(draftEntry&&!window.confirm('저장하지 않은 수정을 버리고 다른 탐색을 열까요? 기존 기록은 유지돼요.'))return;
@@ -210,13 +246,17 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
   }
   function deleteEntry(id:string) {
     if (!ready || !window.confirm('이 브라우저의 이 탐색 기록과 메모, 저장 표시를 지울까요? 이 작업은 되돌릴 수 없어요. 기존 설문 응답은 유지됩니다.')) return;
-    let base=journal;
-    try { if(!storageError) base=parseJournal(localStorage.getItem(journalKey(owner))); } catch { /* retain memory fallback */ }
-    const entries={...base.entries};delete entries[id];
-    const updated:TasteJournal={version:1,entries};
     try {
+      const base=parseJournal(localStorage.getItem(journalKey(owner)));
+      const entries={...base.entries};delete entries[id];
+      const updated:TasteJournal={version:1,entries};
       localStorage.setItem(journalKey(owner),JSON.stringify(updated));
-      setJournal(updated);if(draftEntry||pendingRecovery?.entry.lessonId===id)clearTabDraft();setDraftEntry(null);draftBase.current=null;setStorageError('');setStage(0);setVariation(60);setNotice('이 탐색 기록을 지웠어요.');
+      unsavedJournal.current.delete(id);
+      setJournal(journalWithUnsaved(updated));
+      if(draftEntry||pendingRecovery?.entry.lessonId===id)clearTabDraft();
+      setDraftEntry(null);draftBase.current=null;
+      setStorageError(unsavedJournal.current.size ? '다른 활동에 저장하지 못한 기록이 남아 있어요.' : '');
+      setStage(0);setVariation(60);setNotice('이 탐색 기록을 지웠어요.');
     } catch {setStorageError('기록을 지우지 못했어요. 브라우저 저장소 설정을 확인해 주세요.');}
   }
   function replaceFromCloud(value: TasteJournal): boolean {

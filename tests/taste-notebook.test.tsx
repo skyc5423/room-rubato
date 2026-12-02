@@ -2,7 +2,7 @@ import React from 'react';
 import { act, create, ReactTestRenderer } from 'react-test-renderer';
 import { beforeEach, afterEach, describe, it, expect, vi } from 'vitest';
 import { TasteNotebook } from '../src/components/TasteNotebook';
-import { journalKey, parseJournal } from '../src/lib/taste-journal';
+import { emptyJournal, journalKey, parseJournal, updateJournal } from '../src/lib/taste-journal';
 let owner: string|null = null;
 vi.mock('../src/lib/persona-store',()=>({usePersonaStore:()=>({authUser:owner?{userUuid:owner}:null,isHydrated:true})}));
 let storage: Map<string,string>;
@@ -419,4 +419,32 @@ describe('notebook URL history',()=>{
     const h=historyAt('/notes?lesson=not-real&from=compare#notebook-storage');let view:ReactTestRenderer;act(()=>{view=create(<TasteNotebook initialLesson="not-real"/>);});
     expect(view!.root.findAllByType('article')).toHaveLength(8);expect(h.location.href).toBe('https://room-rubato.test/notes?from=compare#notebook-storage');expect(storage.size).toBe(0);act(()=>view!.unmount());
   });
+});
+
+it('recovers a failed selection without overwriting a later unrelated journal entry', () => {
+  let view: ReactTestRenderer;
+  act(() => { view = create(<TasteNotebook initialLesson="light"/>); });
+  vi.spyOn(localStorage,'setItem').mockImplementationOnce(() => { throw Error('quota'); });
+  act(() => button(view!,'A 쪽').props.onClick());
+  expect(storage.has(journalKey('guest'))).toBe(false);
+  const other=updateJournal(emptyJournal(),'rhythm',1,{before:'a',memo:'another tab'});
+  storage.set(journalKey('guest'),JSON.stringify(other));
+  act(() => button(view!,'B 쪽').props.onClick());
+  const saved=parseJournal(storage.get(journalKey('guest'))!);
+  expect(saved.entries.light.before).toBe('b');
+  expect(saved.entries.rhythm).toEqual(parseJournal(JSON.stringify(other)).entries.rhythm);
+  act(()=>view!.unmount());
+});
+
+it('does not recover a failed local selection over an edit to the same entry', () => {
+  let view: ReactTestRenderer;
+  act(() => { view = create(<TasteNotebook initialLesson="light"/>); });
+  vi.spyOn(localStorage,'setItem').mockImplementationOnce(() => { throw Error('quota'); });
+  act(() => button(view!,'A 쪽').props.onClick());
+  const edited=JSON.stringify(updateJournal(emptyJournal(),'light',1,{before:'both',memo:'other tab edit'}));
+  storage.set(journalKey('guest'),edited);
+  act(() => button(view!,'B 쪽').props.onClick());
+  expect(storage.get(journalKey('guest'))).toBe(edited);
+  expect(JSON.stringify(view!.toJSON())).toContain('다른 탭에서 이 활동 기록을 바꿨어요.');
+  act(()=>view!.unmount());
 });
