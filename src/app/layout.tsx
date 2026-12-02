@@ -6,6 +6,13 @@ import { Navbar } from '@/components/Navbar';
 import { PersonaSyncStatus } from '@/components/PersonaSyncStatus';
 
 export const metadata: Metadata = {
+  metadataBase: new URL('https://room-rubato.vercel.app'),
+  openGraph: {
+    type: 'website', locale: 'ko_KR', siteName: 'Room Rubato',
+    title: 'Room Rubato · 좋아하는 것 하나부터',
+    description: '방의 물건을 눌러 두 가지를 비교해 보세요. 로그인 없이 시작할 수 있어요.',
+    images: [{url: '/artwork/room-sketch.jpg', width: 1376, height: 768, alt: '물건 열두 가지가 놓인 루바토의 방 그림'}],
+  },
   title: 'Room Rubato — 아는 취향으로 찾는 모르는 취향',
   description:
     '음악·기술처럼 내가 잘 아는 분야의 취향을 단서로, 패션·인테리어·미술처럼 막막했던 분야의 내 취향을 찾아주는 방',

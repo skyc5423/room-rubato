@@ -1,30 +1,124 @@
 'use client';
-import React, {useId,useState} from 'react';
+
+import React, {useId, useState} from 'react';
 import Link from 'next/link';
 import {ArtworkImage} from './ArtworkStudy';
 import {artworkDetails} from '@/lib/artwork-details';
 import {artworkStudies, type ArtworkStudyData} from '@/lib/artwork-studies';
 import type {ArtworkComparisonData} from '@/lib/artwork-comparisons';
-const control='inline-flex min-h-11 items-center rounded-xl border border-[#0042AF]/25 px-4 py-2 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
-export function ArtworkComparison({study}:{study:ArtworkComparisonData}) {
- const [revealed,setRevealed]=useState(false);
- const works=study.workIds.map(id=>artworkStudies.find(work=>work.id===id)!);
- return <div className="mx-auto max-w-6xl px-5 pb-20 pt-6 sm:pt-32"><Link href="/compare" className={control}>← 두 작품 사이</Link><p className="mt-8 text-sm">먼저 관찰하고, 맥락을 읽고, 다시 보기</p><h1 className="mt-2 text-3xl font-semibold">{study.title}</h1><p className="mt-4 text-xl leading-8">{study.cue}</p><p className="mt-3 text-xs leading-6">두 작품은 같은 크기의 틀에 표시하지만 실제 크기는 달라요. 화면의 색과 밝기도 원작과 다를 수 있어요.</p>
- <div className="mt-6 grid gap-8 md:grid-cols-2">{works.map((work,index)=><ComparisonArtwork key={work.id} work={work} letter={index===0?'A':'B'}/>)}</div>
- <section className="mt-10 rounded-2xl bg-white/70 p-6" aria-labelledby="compare-observe"><h2 id="compare-observe" className="text-xl font-semibold">눈에 보이는 근거 하나</h2><ol className="mt-4 list-decimal space-y-3 pl-5 leading-7">{study.prompts.map(prompt=><li key={prompt}>{prompt}</li>)}</ol><p className="mt-4 text-sm">마음속으로 답해도 좋아요. 여기서는 답을 수집하거나 점수를 매기지 않아요.</p><button className={`${control} mt-5`} aria-expanded={revealed} aria-controls="comparison-context" onClick={()=>setRevealed(!revealed)}>{revealed?'설명 접고 작품 보기':'작품 설명 읽기'}</button>
- {revealed&&<div id="comparison-context" className="mt-6 space-y-6"><div><h3 className="font-semibold">미술관 자료에서 확인한 내용</h3>{works.map(work=><p key={work.id} className="mt-3 leading-7"><strong>{work.titleKo}</strong>: {work.context} <a className="underline" href={work.sourceUrl} target="_blank" rel="noopener noreferrer">출처 ↗</a></p>)}</div><div><h3 className="font-semibold">Room Rubato의 비교 제안</h3><p className="mt-2 leading-7">{study.reading}</p><p className="mt-3 text-sm leading-6">주제·재료·시대가 다른 작품을 비교하는 관찰 연습이에요. 한 요소만 바꾼 실험이 아니며, 선호를 성격으로 해석하지 않아요.</p></div></div>}</section>
- <section className="mt-8 rounded-2xl bg-[#FEF1D0]/70 p-6"><h2 className="text-xl font-semibold">한 가지 단서를 내 일상으로</h2><p className="mt-3 leading-7">{study.tomorrow}</p><Link className={`${control} mt-5 bg-[#010D6E] text-white`} href={`/notes?lesson=${study.lessonId}`}>이 단서를 직접 바꿔보기 →</Link><p className="mt-3 text-xs leading-6">관찰실의 기존 활동으로 이어집니다. 여는 것만으로 기록이 저장되거나 기존 메모가 바뀌지 않아요.</p></section></div>;
+
+const control = 'inline-flex min-h-11 items-center rounded-lg px-3 py-2 text-sm font-semibold leading-5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2';
+const quietLink = `${control} px-0 underline underline-offset-4`;
+
+const firstLooks: Record<string, string> = {
+  'light-and-edges': 'A의 주전자 테두리와 B의 물 위 반사를 보세요. 어디까지가 물체인지 쉽게 짚을 수 있나요?',
+  'gaze-and-frame': 'A의 손과 잔, B의 꽃과 인물을 보세요. 두 그림에서 눈이 먼저 멈추는 곳은 어디인가요?',
+};
+
+export function ArtworkComparison({study}: {study: ArtworkComparisonData}) {
+  const [revealed, setRevealed] = useState(false);
+  const works = study.workIds.map(id => artworkStudies.find(work => work.id === id)!);
+
+  return (
+    <div className="mx-auto max-w-5xl px-4 pb-16 pt-6 sm:pt-32 text-[#010D6E] sm:px-8">
+      <header className="max-w-xl">
+        <p className="text-sm text-[#0042AF]">작품 비교 · 약 3분</p>
+        <h1 className="mt-1 font-editorial text-3xl font-semibold leading-tight sm:text-4xl">{study.title}</h1>
+        <p className="mt-2 max-w-prose text-sm leading-6 sm:text-base">{firstLooks[study.slug] ?? study.cue}</p>
+      </header>
+
+      <section aria-label="나란히 보는 두 작품" className="mt-4 grid grid-cols-2 items-start gap-3 sm:gap-6">
+        {works.map((work, index) => (
+          <ComparisonArtwork key={work.id} work={work} letter={index === 0 ? 'A' : 'B'} />
+        ))}
+      </section>
+
+      <p className="mt-4 text-sm leading-6">여기서 보는 내용이나 답은 기록에 남지 않아요.</p>
+      <section aria-labelledby="compare-observe" className="mt-5 max-w-2xl border-t border-[#0042AF]/20 pt-5">
+        <h2 id="compare-observe" className="text-xl font-semibold">한 번 더 보기</h2>
+        <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-6 sm:text-base">
+          {study.prompts.map(prompt => <li key={prompt}>{prompt}</li>)}
+        </ol>
+        <button
+          type="button"
+          className={`${control} mt-4 border border-[#0042AF]/30 bg-white`}
+          aria-expanded={revealed}
+          aria-controls="comparison-context"
+          onClick={() => setRevealed(value => !value)}
+        >
+          {revealed ? '작품 설명 접기' : '작품 설명 읽기'}
+        </button>
+        <div id="comparison-context" hidden={!revealed} className="mt-5 space-y-5">
+          {revealed && <>
+            <div>
+              <h3 className="font-semibold">미술관 자료에서 확인한 내용</h3>
+              {works.map(work => (
+                <p key={work.id} className="mt-2 text-sm leading-6">
+                  <strong>{work.titleKo}:</strong> {work.context}{' '}
+                  <a className={quietLink} href={work.sourceUrl} target="_blank" rel="noopener noreferrer">
+                    미술관 자료 ↗<span className="sr-only">: {work.titleKo}, 새 탭</span>
+                  </a>
+                </p>
+              ))}
+            </div>
+            <div>
+              <h3 className="font-semibold">Room Rubato의 비교 제안</h3>
+              <p className="mt-2 text-sm leading-6">{study.reading}</p>
+              <p className="mt-2 text-sm leading-6">두 작품은 주제·재료·시대가 달라요. 차이를 한 가지 요소로 설명하거나 취향으로 성격을 판단하는 비교는 아니에요.</p>
+            </div>
+          </>}
+        </div>
+      </section>
+
+      <section aria-labelledby="compare-transfer" className="mt-7 max-w-2xl border-t border-[#0042AF]/20 pt-5">
+        <h2 id="compare-transfer" className="text-xl font-semibold">일상에서 한 번 더 보기</h2>
+        <p className="mt-2 text-sm leading-6 sm:text-base">{study.tomorrow}</p>
+        <Link className={`${control} mt-4 bg-[#0042AF] px-4 text-white`} href={`/notes?lesson=${study.lessonId}`}>
+          관찰실에서 직접 비교하기 →
+        </Link>
+        <p className="mt-2 text-xs leading-5">관찰실을 열어도 기존 메모는 바뀌지 않아요.</p>
+        <Link href="/compare" className={`${quietLink} mt-3`}>다른 작품 비교 보기</Link>
+      </section>
+    </div>
+  );
 }
 
 /** Each work keeps its own view state, so exploring A never moves B. */
-function ComparisonArtwork({work,letter}:{work:ArtworkStudyData;letter:string}) {
- const [detail,setDetail]=useState(false);
- const view=artworkDetails[work.id];
- const imageId=useId();
- return <figure className="min-w-0 rounded-2xl border border-[#0042AF]/15 bg-white/60 p-4 sm:p-5">
-  <figcaption><p className="text-xs font-semibold text-[#0042AF]">Room Rubato의 관찰 지점</p><h2 className="mt-2 text-lg font-semibold">{letter} · {work.titleKo}</h2><p className="mt-2 text-sm leading-6">{view?.prompt||work.question}</p></figcaption>
-  <div id={imageId} className="mt-4"><ArtworkImage work={work} detail={detail} detailView={view}/></div>
-  {view&&<div className="mt-3"><button className={`${control} w-full justify-center bg-white`} aria-label={`${work.titleKo}: ${detail?'작품 전체로 돌아가기':`${view.label} 자세히 보기`}`} aria-pressed={detail} aria-controls={imageId} onClick={()=>setDetail(!detail)}>{detail?'작품 전체로 돌아가기':`${view.label} 자세히 보기`}</button><p className="mt-2 text-xs leading-5" role="status">{detail?`부분 확대 · ${view.label}`:'작품 전체 · 원본 비율 유지'}</p><p className="mt-1 text-xs leading-5 opacity-75">약 600px 이미지의 일부를 화면에서 키워 보여줘요. 새 세부 정보가 생기거나 실제 크기를 비교하는 것은 아니에요.</p></div>}
-  <div className="mt-4 border-t border-[#0042AF]/15 pt-3 text-xs leading-5"><p>{work.artist} · {work.date} · {work.medium}</p><p>{work.credit}</p><div className="mt-2 flex flex-wrap gap-2"><a className={control} href={work.image} target="_blank" rel="noopener noreferrer">이미지 크게 열기 ↗<span className="sr-only"> 새 탭</span></a><a className={control} href={work.sourceUrl} target="_blank" rel="noopener noreferrer">The Met 작품 자료 ↗<span className="sr-only"> 새 탭</span></a></div><a className="mt-2 inline-flex min-h-11 items-center underline" href={work.licenseUrl} target="_blank" rel="noopener noreferrer">이미지 CC0 ↗<span className="sr-only"> 새 탭</span></a></div>
- </figure>;
+function ComparisonArtwork({work, letter}: {work: ArtworkStudyData; letter: string}) {
+  const [detail, setDetail] = useState(false);
+  const view = artworkDetails[work.id];
+  const imageId = useId();
+  const captionId = useId();
+
+  return (
+    <figure aria-labelledby={captionId} className="min-w-0 border-t border-[#0042AF]/20 pt-2">
+      <div id={imageId}><ArtworkImage work={work} detail={detail} detailView={view} /></div>
+      <figcaption className="mt-2 min-w-0">
+        <h2 id={captionId} className="break-words text-sm font-semibold leading-5 sm:text-lg">{letter} · {work.titleKo}</h2>
+        <p className="mt-1 break-words text-xs leading-5">{work.artist} · {work.date}</p>
+        {view && <>
+          <button
+            type="button"
+            className={`${control} mt-2 w-full justify-center border border-[#0042AF]/30 px-2 text-center sm:w-auto sm:px-4`}
+            aria-label={`${detail ? "전체 보기" : "부분 확대"}: ${work.titleKo} (${view.label})`}
+            aria-pressed={detail}
+            aria-controls={imageId}
+            onClick={() => setDetail(value => !value)}
+          >{detail ? '전체 보기' : '부분 확대'}</button>
+          <p className="sr-only" role="status">{detail ? `부분 확대 · ${view.label}` : '작품 전체 · 원본 비율 유지'}</p>
+        </>}
+        <details className="mt-1 border-b border-[#0042AF]/20">
+          <summary className="min-h-11 cursor-pointer py-3 text-xs font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:text-sm">작품 정보·출처</summary>
+          <div className="space-y-2 break-words pb-3 text-xs leading-5 sm:text-sm">
+            <p>{view?.prompt || work.question}</p>
+            <p>{work.medium} · {work.credit}</p>
+            <p>전체 이미지는 원본 비율을 유지해요. 화면에서 보이는 크기와 색은 원작과 다를 수 있어요. 부분 확대는 약 600px 원본 이미지 일부를 키운 보기예요.</p>
+            <a className={quietLink} href={work.image} target="_blank" rel="noopener noreferrer">이미지 크게 열기 ↗<span className="sr-only">: {work.titleKo}, 새 탭</span></a>
+            <a className={quietLink} href={work.sourceUrl} target="_blank" rel="noopener noreferrer">The Met 작품 자료 ↗<span className="sr-only">: {work.titleKo}, 새 탭</span></a>
+            <a className={quietLink} href={work.licenseUrl} target="_blank" rel="noopener noreferrer">이미지 CC0 ↗<span className="sr-only">: {work.titleKo}, 새 탭</span></a>
+          </div>
+        </details>
+      </figcaption>
+    </figure>
+  );
 }

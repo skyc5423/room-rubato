@@ -327,7 +327,7 @@ export default function HomePage() {
         <div className="mx-auto max-w-6xl px-5 pt-6 sm:pt-32 pb-3 sm:px-8">
           <h1 id="room-heading" className="font-editorial text-2xl font-semibold leading-tight text-[#010D6E] sm:text-4xl">좋아하는 것 하나부터</h1>
           <p className="mt-2 text-sm leading-6 text-[#010D6E]">방의 물건을 눌러 두 가지를 비교해 보세요. 로그인 없이 시작할 수 있어요.</p>
-          <a href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 찾기 시작 →</a>
+          <a href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 분야 고르기 →</a>
         </div>
         <div className="relative h-[clamp(13rem,57vw,23rem)] w-full overflow-hidden border-b border-[#0042AF]/20 sm:h-[clamp(23rem,57vw,46rem)]">
         <RoomCanvas
