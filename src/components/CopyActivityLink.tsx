@@ -3,10 +3,13 @@
 import {useState} from 'react';
 const shareableLessons = new Set(['light','rhythm','space','contrast','context','complexity','perspective','syncopation']);
 
-type Target = {lesson: string} | {edition:'two-waves' | 'ragtime'};
+type Target = {lesson: string} | {edition:'two-waves' | 'ragtime' | 'daily'};
 export function publicActivityURL(target:Target) {
   const base='https://room-rubato.vercel.app';
-  if(!('lesson' in target))return target.edition === 'ragtime' ? base+'/observe/ragtime' : base+'/observe/two-waves';
+  if(!('lesson' in target)) {
+    if (target.edition === 'daily') return base+'/daily';
+    return target.edition === 'ragtime' ? base+'/observe/ragtime' : base+'/observe/two-waves';
+  }
   if(!shareableLessons.has(target.lesson))return base+'/notes';
   return base+'/notes?'+new URLSearchParams({lesson:target.lesson}).toString();
 }
@@ -19,8 +22,8 @@ export function CopyActivityLink({target}:{target:Target}) {
     catch {setStatus('manual');}
   }
   return <div className="text-sm">
-    <button type="button" onClick={copy} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">체험 링크 복사</button>
-    <p className="text-xs leading-5">내 답과 메모는 공유되지 않아요.</p>
+    <button type="button" onClick={copy} className="inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">{'edition' in target && target.edition === 'daily' ? '오늘의 질문 링크 복사' : '체험 링크 복사'}</button>
+    <p className="text-xs leading-5">{'edition' in target && target.edition === 'daily' ? '링크를 열면 그날의 질문이 보여요. 내 답은 공유되지 않아요.' : '내 답과 메모는 공유되지 않아요.'}</p>
     <p role="status" className="mt-1 text-xs leading-5">{status==='copied'?'링크를 복사했어요.':status==='manual'?'자동으로 복사하지 못했어요. 아래 주소를 직접 복사해 주세요.':''}</p>
     {status==='manual'&&<input aria-label="공개 체험 주소" className="mt-1 min-h-11 w-full rounded-lg border border-[#0042AF]/35 bg-white px-2 text-xs" readOnly value={url} onFocus={e=>e.currentTarget.select()}/>}
   </div>;

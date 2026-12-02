@@ -8,6 +8,7 @@ import { recentDailyChoices } from '@/lib/daily-history';
 import { ALL_MASTER_DOMAINS, DAILY_PULSE_QUESTIONS } from '@/lib/domains-index';
 import { usePersonaStore } from '@/lib/persona-store';
 import { SpecimenPlate } from '@/components/SpecimenPlate';
+import { CopyActivityLink } from '@/components/CopyActivityLink';
 
 // Display-only examples: the underlying question IDs, choices and storage stay the same.
 const copy: Record<string, { question: string; A: [string, string]; B: [string, string]; context: string; takeaway: string }> = {
@@ -332,6 +333,9 @@ export default function DailyPulsePage() {
             })}
           </ul>
         </details>
+      )}
+      {phase === 'done' && (
+        <div className="border-t border-[#0042AF]/20 pt-2"><CopyActivityLink target={{edition:'daily'}} /></div>
       )}
       <Link href="/" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">← 방으로 돌아가기</Link>
     </div>
