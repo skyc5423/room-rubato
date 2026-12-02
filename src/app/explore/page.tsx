@@ -1,8 +1,17 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
 import { tasteLessons } from '@/lib/taste-lessons';
 import { artworkComparisons } from '@/lib/artwork-comparisons';
 
-export const metadata = {title:'콘텐츠 둘러보기 | Room Rubato',description:'작품을 비교하고, 빛과 리듬을 바꿔 보고, 감각을 설명하는 말을 읽는 작은 관찰 목차.'};
+const title = '콘텐츠 둘러보기 | Room Rubato';
+const description = '같은 파도의 두 인쇄본을 비교하고, 빛과 리듬의 차이를 직접 살펴보세요. 로그인 없이 시작할 수 있어요.';
+const url = 'https://room-rubato.vercel.app/explore';
+
+export const metadata: Metadata = {
+  title, description, alternates: { canonical: url },
+  openGraph: { title, description, url, type: 'website', locale: 'ko_KR', siteName: 'Room Rubato',
+    images: [{ url: '/artworks/met-45434.jpg', width: 600, height: 403, alt: '호쿠사이의 가나가와 해변의 높은 파도 아래' }] },
+};
 const linkStyle='inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
 const cardStyle='flex min-w-0 flex-col rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6';
 export default function ExplorePage(){

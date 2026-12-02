@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://room-rubato.vercel.app/</loc></url>
   <url><loc>https://room-rubato.vercel.app/explore</loc></url>
+  <url><loc>https://room-rubato.vercel.app/daily</loc></url>
   <url><loc>https://room-rubato.vercel.app/compare</loc></url>
   <url><loc>https://room-rubato.vercel.app/compare/light-and-edges</loc></url>
   <url><loc>https://room-rubato.vercel.app/compare/gaze-and-frame</loc></url>
