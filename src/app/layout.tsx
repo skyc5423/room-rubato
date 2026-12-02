@@ -26,6 +26,7 @@ export default function RootLayout({
   return (
     <html lang="ko">
       <body className="min-h-screen flex flex-col bg-[#FEF1D0] text-[#010D6E] antialiased relative overflow-x-hidden">
+        <noscript><style>{'[data-requires-js]{display:none!important}'}</style></noscript>
         <a href="#main-content" className="skip-link">본문으로 바로가기</a>
         <PersonaProvider>
           <Navbar />

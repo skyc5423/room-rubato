@@ -300,8 +300,9 @@ export default function HomePage() {
       <section id="room-stage" aria-labelledby="room-heading">
         <div className="mx-auto max-w-6xl px-5 pt-6 sm:pt-32 pb-3 sm:px-8">
           <h1 id="room-heading" className="font-editorial text-2xl font-semibold leading-tight text-[#010D6E] sm:text-4xl">좋아하는 것 하나부터</h1>
-          <p className="mt-2 text-sm leading-6 text-[#010D6E]">그림에서 하나를 눌러 비교해 보세요. 모든 분야는 아래 목록에 있어요. 로그인은 필요 없어요.</p>
-          <a href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 분야 고르기 →</a>
+          <p data-requires-js className="mt-2 text-sm leading-6 text-[#010D6E]">그림에서 하나를 눌러 비교해 보세요. 모든 분야는 아래 목록에 있어요. 로그인은 필요 없어요.</p>
+          <a data-requires-js href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 분야 고르기 →</a>
+          <noscript><p className="mt-2 text-sm leading-6">취향 질문에 답하려면 자바스크립트를 켜 주세요. 아래 그림 관찰은 바로 열 수 있어요.</p><a href="/observe/corridor-lines" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">복도 그림에서 두 선 비교하기 →</a></noscript>
         </div>
         <div className="relative h-[clamp(13rem,57vw,23rem)] w-full overflow-hidden border-b border-[#0042AF]/20 sm:h-[clamp(23rem,57vw,46rem)]">
         <RoomCanvas
@@ -767,7 +768,7 @@ export default function HomePage() {
         )}
         </div>
       </section>
-      <div id="taste-fields">
+      <div id="taste-fields" data-requires-js>
         <DomainExplorer completedIds={completedDomainIds} ready={isHydrated} onSelect={handleChooseRoomDomain} />
       </div>
       <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
@@ -778,7 +779,7 @@ export default function HomePage() {
         <NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" />
       </div>
 
-      <section id="threads-spread" className="relative mx-auto max-w-[1360px] px-5 py-10 sm:px-8 sm:py-16">
+      <section id="threads-spread" data-requires-js className="relative mx-auto max-w-[1360px] px-5 py-10 sm:px-8 sm:py-16">
         {!isHydrated ? <p role="status" className="text-sm">저장된 선택을 확인하고 있어요.</p> : completedDomainIds.length === 0 ? (
           <div className="max-w-xl rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
             <h2 className="font-editorial text-xl text-[#010D6E]">내 선택 기록</h2>

@@ -82,8 +82,8 @@ export default function DomainDetailPage() {
       </div>
       <div className="paper-sheet rounded-2xl p-3 sm:rounded-3xl sm:p-6 md:p-9">
         <h1 className="font-editorial text-[20px] text-[#010D6E] sm:text-[23px]">{domain.shortTitle} 취향 찾기</h1>
-        <p role="status" className="mt-1 text-sm leading-6">저장된 선택을 확인하고 있어요.</p>
-        <noscript>이 체험은 자바스크립트를 켜면 이용할 수 있어요.</noscript>
+        <p data-requires-js role="status" className="mt-1 text-sm leading-6">저장된 선택을 확인하고 있어요.</p>
+        <noscript><p className="mt-1 text-sm leading-6">취향 질문에 답하려면 자바스크립트를 켜 주세요.</p><Link href="/explore" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">자바스크립트 없이 콘텐츠 둘러보기 →</Link></noscript>
       </div>
     </div>;
   }

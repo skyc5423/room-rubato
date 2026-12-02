@@ -149,8 +149,8 @@ export default function DailyPulsePage() {
   if (!isHydrated) {
     return <div className="max-w-[980px] mx-auto px-6 pt-6 sm:pt-28 pb-20 space-y-3 sm:space-y-5">
       {pageTitle}
-      <p role="status" className="text-sm leading-6">질문을 준비하고 있어요.</p>
-      <noscript>이 체험은 자바스크립트를 켜면 이용할 수 있어요.</noscript>
+      <p data-requires-js role="status" className="text-sm leading-6">질문을 준비하고 있어요.</p>
+      <noscript><p className="text-sm leading-6">오늘의 질문에 답하려면 자바스크립트를 켜 주세요.</p></noscript>
       <Link href="/explore" className="inline-flex min-h-11 items-center text-sm underline underline-offset-4">콘텐츠 둘러보기</Link>
     </div>;
   }

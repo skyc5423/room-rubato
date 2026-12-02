@@ -345,7 +345,7 @@ export function RoomCanvas({
                 onFocus={() => onHoverObject(obj.domainId)}
                 onBlur={() => onHoverObject(null)}
                 onClick={() => { if (ready) onSelectObject(obj.domainId); }}
-                className="max-sm:hidden group cursor-pointer"
+                data-requires-js className="max-sm:hidden group cursor-pointer"
                 role="button"
                 aria-disabled={!ready}
                 tabIndex={ready ? 0 : -1}
@@ -486,7 +486,7 @@ export function RoomCanvas({
       </div>
 
       {/* Enlarge a few deliberately spaced targets without crowding the small illustration. */}
-      <div aria-label="방에서 바로 열 수 있는 분야" role="group"
+      <div data-requires-js aria-label="방에서 바로 열 수 있는 분야" role="group"
         className="pointer-events-none absolute left-0 top-1/2 aspect-[1376/768] w-full -translate-y-1/2 sm:hidden">
         {ROOM_OBJECTS.filter(obj => quickRoomIds.has(obj.domainId)).map(obj => {
           const done = Boolean(completedDomains[obj.domainId]);

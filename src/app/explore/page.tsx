@@ -23,12 +23,13 @@ export default function ExplorePage(){
    <h1 className="font-editorial text-3xl leading-tight sm:text-5xl">콘텐츠 둘러보기</h1>
    <p className="mt-3 max-w-xl text-sm leading-6 sm:text-base">그림을 나란히 보거나, 빛과 색을 직접 바꿔 보세요.</p>
   </header>
-  <section aria-labelledby="first-visit-title" className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
+  <section data-requires-js aria-labelledby="first-visit-title" className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6">
    <p className="text-sm font-semibold text-[#0042AF]">처음이라면 · 두 번 고르기</p>
    <h2 id="first-visit-title" className="mt-2 text-xl font-semibold">같은 원인데 왜 하나만 입체로 보일까요?</h2>
    <Link href="/notes?lesson=light" className="mt-3 inline-flex min-h-12 items-center justify-center rounded-xl bg-[#0042AF] px-5 py-3 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4">명암 바꿔 보기 →</Link>
    <p className="mt-3 text-xs leading-6">로그인 없이 시작해요. 보기만 하면 활동 기록은 남지 않아요. 선택과 메모는 기본적으로 이 브라우저에 저장돼요.</p>
   </section>
+  <noscript><section className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5"><h2 className="text-xl font-semibold">그림 한 장부터</h2><p className="mt-2 text-sm leading-6">두 선 중 어느 쪽이 더 길어 보이나요? 자바스크립트 없이 답을 확인할 수 있어요.</p><Link href="/observe/corridor-lines" className={`${linkStyle} mt-2`}>복도 그림에서 두 선 비교하기 →</Link></section></noscript>
   <ExploreNotebookReturn />
   <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-4">
    <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 그림 두 장</p>

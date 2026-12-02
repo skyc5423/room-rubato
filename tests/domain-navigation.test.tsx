@@ -22,7 +22,8 @@ it('waits for hydration before displaying answer controls', () => {
  let view: any; act(() => {view=create(<Page/>);});
  expect(view.root.findByType('h1').children.join('')).toBe('패션 취향 찾기');
  expect(view.root.findByProps({role:'status'}).children.join('')).toBe('저장된 선택을 확인하고 있어요.');
- expect(view.root.findByType('a').props.href).toBe('/#room-stage');
+ expect(view.root.findAllByType('a').map((node:any)=>node.props.href)).toEqual(['/#room-stage','/explore']);
+ expect(view.root.findByType('noscript').findByType('a').props.href).toBe('/explore');
  expect(view.root.findAllByType('button')).toHaveLength(0);
  act(() => view.unmount());
 });
