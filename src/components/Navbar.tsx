@@ -205,19 +205,19 @@ export function Navbar() {
 
   return (
     <header className="pointer-events-none relative sm:fixed top-0 left-0 right-0 z-30 px-3 sm:px-8 pt-3 sm:pt-5 pb-3 sm:pb-0">
-      <div className="max-w-[1520px] mx-auto flex flex-wrap lg:flex-nowrap items-start justify-between gap-2 sm:gap-4">
+      <div className="max-w-[1520px] mx-auto flex flex-nowrap items-center justify-between gap-1.5 sm:flex-wrap sm:items-start lg:flex-nowrap sm:gap-4">
         {/* Top-Left Brand Mark */}
         <Link
           href="/"
-          className="pointer-events-auto group shrink-0 inline-flex items-center gap-3 bg-[#FFF9EB]/95 backdrop-blur-md px-4 py-2 rounded-full border border-[#0042AF]/30 shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)] hover:border-[#0042AF] transition-all"
+          className="pointer-events-auto group shrink-0 inline-flex items-center gap-1.5 bg-[#FFF9EB]/95 backdrop-blur-md px-2 py-2 sm:gap-3 sm:px-4 rounded-full border border-[#0042AF]/30 shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)] hover:border-[#0042AF] transition-all"
         >
-          <span className="relative flex h-6 w-6 items-center justify-center rounded-full border border-[#0042AF] bg-[#FEF1D0] text-[#0042AF] transition-transform duration-500 group-hover:rotate-45">
+          <span className="relative flex h-5 w-5 sm:h-6 sm:w-6 items-center justify-center rounded-full border border-[#0042AF] bg-[#FEF1D0] text-[#0042AF] transition-transform duration-500 group-hover:rotate-45">
             <svg viewBox="0 0 24 24" className="w-3.5 h-3.5 fill-current">
               <path d="M12 2L14.2 9.8L22 12L14.2 14.2L12 22L9.8 14.2L2 12L9.8 9.8L12 2Z" />
             </svg>
           </span>
           <div className="flex items-baseline gap-2.5">
-            <span className="whitespace-nowrap font-display italic font-semibold text-[21px] sm:text-[23px] tracking-[-0.01em] text-[#010D6E] leading-none">
+            <span className="whitespace-nowrap font-display italic font-semibold text-[16px] sm:text-[23px] tracking-[-0.01em] text-[#010D6E] leading-none">
               Room Rubato
             </span>
             <span className="hidden xl:inline-block text-[12.5px] text-[#0042AF] font-medium">
@@ -227,11 +227,12 @@ export function Navbar() {
         </Link>
 
         {/* Top-Right Clear Navigation + Auth Button */}
-        <div className="pointer-events-auto relative flex w-full sm:w-auto items-center gap-2">
-          <nav className="flex flex-wrap w-full sm:w-auto items-center gap-1.5 sm:gap-2 bg-[#FFF9EB]/95 backdrop-blur-md px-2.5 py-1.5 rounded-full border border-[#0042AF]/30 shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)]">
+        <div className="pointer-events-auto relative flex min-w-0 items-center gap-2">
+          <nav aria-label="주 메뉴" className="flex items-center justify-end gap-1 sm:flex-wrap sm:gap-2 sm:bg-[#FFF9EB]/95 sm:backdrop-blur-md sm:px-2.5 sm:py-1.5 sm:rounded-full sm:border sm:border-[#0042AF]/30 sm:shadow-[0_6px_20px_-6px_rgba(1,13,110,0.12)]">
             <Link
               href="/#room-stage"
-              className={`px-3 py-1 rounded-full text-[13px] transition-colors ${
+              aria-current={pathname === '/' ? 'page' : undefined}
+              className={`hidden lg:inline-flex min-h-11 items-center px-3 py-1 rounded-full text-[13px] transition-colors ${
                 pathname === '/'
                   ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold'
                   : 'text-[#010D6E] hover:bg-[#FEF1D0]'
@@ -240,12 +241,12 @@ export function Navbar() {
               방 둘러보기
             </Link>
             <Link href="/explore" aria-current={pathname === '/explore' ? 'page' : undefined}
-              className={`px-3 py-1 min-h-9 inline-flex items-center rounded-full text-[13px] ${pathname === '/explore' ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold' : 'text-[#010D6E] hover:bg-[#FEF1D0]'}`}>
-              콘텐츠 둘러보기
+              className={`px-2 sm:px-3 py-1 min-h-11 inline-flex items-center rounded-full text-[13px] whitespace-nowrap ${pathname === '/explore' ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold' : 'text-[#010D6E] hover:bg-[#FEF1D0]'}`}>
+              <span className="sm:hidden">콘텐츠</span><span className="hidden sm:inline">콘텐츠 둘러보기</span>
             </Link>
             <Link
               href="/daily"
-              className={`px-3 py-1 rounded-full text-[13px] transition-colors ${
+              className={`hidden lg:inline-flex px-3 py-1 rounded-full text-[13px] transition-colors ${
                 pathname.startsWith('/daily')
                   ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold'
                   : 'text-[#010D6E] hover:bg-[#FEF1D0]'
@@ -256,7 +257,7 @@ export function Navbar() {
             <Link
               href="/notes"
               aria-current={pathname.startsWith('/notes') ? 'page' : undefined}
-              className={`px-3 py-1 min-h-9 inline-flex items-center rounded-full text-[13px] transition-colors ${
+              className={`inline-flex px-1.5 sm:px-3 py-1 min-h-11 items-center whitespace-nowrap rounded-full text-[13px] transition-colors ${
                 pathname.startsWith('/notes')
                   ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold'
                   : 'text-[#010D6E] hover:bg-[#FEF1D0]'
@@ -266,7 +267,7 @@ export function Navbar() {
             </Link>
             <Link
               href="/research"
-              className={`hidden md:inline-block px-2.5 py-1 rounded-full text-[12.5px] transition-colors ${
+              className={`hidden lg:inline-block px-2.5 py-1 rounded-full text-[12.5px] transition-colors ${
                 pathname.startsWith('/research')
                   ? 'bg-[#0042AF] text-[#FEF1D0] font-semibold'
                   : 'text-[#0042AF]/80 hover:text-[#010D6E]'
@@ -275,17 +276,16 @@ export function Navbar() {
               내 취향 요약
             </Link>
 
-            <span className="h-3.5 w-[1px] bg-[#0042AF]/20 mx-0.5" />
 
-            <div
-              className="px-2.5 py-0.5 rounded-full bg-[#FEF1D0] border border-[#0042AF]/30 text-[12px] text-[#010D6E] flex items-center gap-1.5"
+            {completedCount > 0 && <div
+              className="hidden lg:flex px-2.5 py-0.5 rounded-full bg-[#FEF1D0] border border-[#0042AF]/30 text-[12px] text-[#010D6E] items-center gap-1.5"
               title="찾아낸 취향 분야 수"
             >
               <span className="inline-block w-2 h-2 rounded-full bg-[#D4653B]" />
               <span className="font-semibold text-[12px]">
                 {completedCount} / 12 완료
               </span>
-            </div>
+            </div>}
 
             <button
               type="button"
@@ -299,15 +299,15 @@ export function Navbar() {
               aria-expanded={isAuthModalOpen}
               aria-controls="account-panel"
               aria-haspopup="dialog"
-              className="px-3.5 py-1 min-h-9 rounded-full bg-[#010D6E] text-[#FEF1D0] text-[12px] font-semibold hover:bg-[#0042AF] transition-colors flex items-center gap-1.5"
+              className="whitespace-nowrap px-2.5 sm:px-3.5 py-1 min-h-11 rounded-full border border-[#0042AF]/35 bg-[#FFF9EB] text-[#010D6E] text-[12px] font-semibold hover:bg-[#FEF1D0] transition-colors flex items-center gap-1.5"
             >
               {authUser ? (
                 <>
                   <span className="inline-block w-2 h-2 rounded-full bg-[#34A853]" />
-                  <span>{authUser.maskedEmail}</span>
+                  <span className="sm:hidden">내 방</span><span className="hidden max-w-40 truncate sm:inline">{authUser.maskedEmail}</span>
                 </>
               ) : (
-                <span>로그인 · 내 방 저장</span>
+                <span><span className="sm:hidden">내 방</span><span className="hidden sm:inline">로그인 · 내 방 저장</span></span>
               )}
               <span className="text-[10px] opacity-80">▾</span>
             </button>
@@ -315,7 +315,7 @@ export function Navbar() {
 
           {/* Auth & Privacy-Separated Persona Profile Popover */}
           {isAuthModalOpen && (
-            <div id="account-panel" ref={profilePanelRef} role="dialog" aria-label="내 계정" className="fixed left-3 right-3 top-28 sm:absolute sm:left-auto sm:right-0 sm:top-14 w-auto sm:w-[400px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-128px)] overflow-y-auto overscroll-contain rounded-2xl bg-[#FFFDF7] border border-[#0042AF]/35 shadow-[0_20px_48px_-12px_rgba(1,13,110,0.28)] p-5 z-50">
+            <div id="account-panel" ref={profilePanelRef} role="dialog" aria-label="내 계정" className="fixed left-3 right-3 top-16 sm:absolute sm:left-auto sm:right-0 sm:top-14 w-auto sm:w-[400px] max-w-[calc(100vw-24px)] max-h-[calc(100dvh-128px)] overflow-y-auto overscroll-contain rounded-2xl bg-[#FFFDF7] border border-[#0042AF]/35 shadow-[0_20px_48px_-12px_rgba(1,13,110,0.28)] p-5 z-50">
               <div className="flex items-center justify-between mb-3">
                 <div>
                   <span className="block text-[14px] font-bold text-[#010D6E]">

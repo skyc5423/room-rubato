@@ -1,6 +1,5 @@
 'use client';
 
-import { HomeObservationPreview } from '@/components/HomeObservationPreview';
 import { NotebookReturn } from '@/components/NotebookReturn';
 import { koreanDay } from '@/lib/daily-date';
 import { recordedChoice } from '@/lib/recorded-choice';
@@ -324,23 +323,13 @@ export default function HomePage() {
 
   return (
     <div className="w-full">
-      <section aria-labelledby="observation-entry" className="border-b border-[#0042AF]/20 bg-[#F6F3E9] px-5 pb-8 pt-6 sm:pt-32 sm:px-8">
-        <div className="mx-auto max-w-6xl">
-          <header className="mb-8 max-w-3xl"><p className="text-sm tracking-wide text-[#0042AF]">ROOM RUBATO · 관찰실</p><h1 id="observation-entry" className="mt-3 text-3xl font-semibold leading-tight text-[#010D6E]">작품을 보고, 좋아하는 이유를 찾아보세요.</h1></header>
-          <div className="grid gap-8 lg:grid-cols-[2fr_1fr] lg:items-start"><HomeObservationPreview embedded/><NotebookReturn withArtworkPreview/></div>
+      <section id="room-stage" aria-labelledby="room-heading">
+        <div className="mx-auto max-w-6xl px-5 pt-6 sm:pt-32 pb-3 sm:px-8">
+          <h1 id="room-heading" className="font-editorial text-2xl font-semibold leading-tight text-[#010D6E] sm:text-4xl">좋아하는 것 하나부터</h1>
+          <p className="mt-2 text-sm leading-6 text-[#010D6E]">방의 물건을 눌러 두 가지를 비교해 보세요. 로그인 없이 시작할 수 있어요.</p>
+          <a href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 찾기 시작 →</a>
         </div>
-      </section>
-      <DomainExplorer completedIds={completedDomainIds} ready={isHydrated} onSelect={id=>{if(!isHydrated)return;if(state.completedDomains[id])handleOpenResultNote(id);else handleSelectRoomObject(id);}} />
-      <div className="border-b border-[#0042AF]/20 bg-[#FEF1D0] px-6 py-3 flex justify-end">
-        <SurveyResetControl className="text-sm text-[#0042AF] underline underline-offset-4"/>
-      </div>
-      {/* =====================================================================
-          SCENE 1: INTERACTIVE ILLUSTRATED ROOM (100SVH)
-         ===================================================================== */}
-      <section
-        id="room-stage"
-        className="relative w-full h-[100svh] min-h-[700px] max-h-[1150px] overflow-hidden border-b border-[#0042AF]/20"
-      >
+        <div className="relative h-[clamp(13rem,57vw,23rem)] w-full overflow-hidden border-b border-[#0042AF]/20 sm:h-[clamp(23rem,57vw,46rem)]">
         <RoomCanvas
           completedDomains={state.completedDomains}
           hoveredDomainId={hoveredDomainId}
@@ -356,9 +345,9 @@ export default function HomePage() {
 
         {/* Bottom Floating Guide Bar / Hovered Object Preview */}
         {activeDomainId === null && (
-          <div className="pointer-events-none absolute bottom-4 sm:bottom-6 left-5 sm:left-8 right-5 sm:right-8 z-20 flex flex-col md:flex-row items-start md:items-end justify-between gap-4 max-w-[1460px] mx-auto">
+          <div className="pointer-events-none absolute bottom-2 sm:bottom-6 left-5 sm:left-8 right-5 sm:right-8 z-20 flex flex-col md:flex-row items-start md:items-end justify-between gap-4 max-w-[1460px] mx-auto">
             {hoveredContext ? (
-              <div className="pointer-events-auto max-w-[580px] paper-sheet rounded-2xl p-4 sm:p-5 transition-all duration-300 flex items-center gap-4">
+              <div className="pointer-events-auto hidden sm:flex max-w-[580px] paper-sheet rounded-2xl p-4 sm:p-5 transition-all duration-300 items-center gap-4">
                 <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden border border-[#0042AF]/30 shrink-0 bg-[#FFF9EB]">
                   <img
                     src={hoveredContext.roomObj.artworkUrl}
@@ -398,9 +387,9 @@ export default function HomePage() {
                 </div>
               </div>
             ) : (
-              <div className="pointer-events-auto bg-[#FFF9EB]/95 backdrop-blur-md border border-[#0042AF]/30 rounded-full px-4 sm:px-5 py-2.5 shadow-[0_8px_24px_-8px_rgba(1,13,110,0.14)] flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+              <div className="pointer-events-auto hidden sm:flex bg-[#FFF9EB]/95 backdrop-blur-md border border-[#0042AF]/30 rounded-full px-4 sm:px-5 py-2.5 shadow-[0_8px_24px_-8px_rgba(1,13,110,0.14)] flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
                 <span className="font-medium text-[#010D6E]">
-                  <strong>색이 채워진 물건 {completedDomainIds.length}개</strong>는 답한 분야예요. 아직 안 본 분야는 물건이나 위의 목록에서 골라보세요.
+                  <strong>색이 채워진 물건 {completedDomainIds.length}개</strong>는 답한 분야예요. 아직 안 본 분야는 방의 물건이나 분야 목록에서 골라보세요.
                 </span>
               </div>
             )}
@@ -875,7 +864,18 @@ export default function HomePage() {
             )}
           </RoomDialog>
         )}
+        </div>
       </section>
+      <div id="taste-fields">
+        <DomainExplorer completedIds={completedDomainIds} ready={isHydrated} onSelect={id=>{if(!isHydrated)return;if(state.completedDomains[id])handleOpenResultNote(id);else handleSelectRoomObject(id);}} />
+      </div>
+      <div className="mx-auto max-w-6xl px-5 py-6 sm:px-8">
+        <div className="mb-4 flex flex-wrap gap-x-5 text-sm font-semibold text-[#0042AF]">
+          <a href="/explore" className="inline-flex min-h-11 items-center underline underline-offset-4">관찰 콘텐츠 둘러보기</a>
+          <a href="/daily" className="inline-flex min-h-11 items-center underline underline-offset-4">오늘의 질문</a>
+        </div>
+        <NotebookReturn roomLinkLabel="방으로 돌아가기 ↑" />
+      </div>
 
       {/* =====================================================================
           SCENE 2: TASTE CONNECTION SPREAD (KNOWN -> UNKNOWN)
@@ -1091,6 +1091,7 @@ export default function HomePage() {
             </div>
           </div>
         </div>
+        <div className="mt-6 flex justify-end"><SurveyResetControl className="text-sm text-[#0042AF] underline underline-offset-4"/></div>
       </section>
 
       {/* =====================================================================

@@ -21,7 +21,7 @@ export function DomainExplorer({ completedIds, ready, onSelect }: Props) {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <h2 id="domain-explorer-title" className="text-xl font-semibold">궁금한 분야부터 골라보세요</h2>
-            <p className="mt-2 text-sm text-[#010D6E]/75">전부 답할 필요는 없어요. 목록에서 바로 시작하거나 아래 방의 물건을 눌러도 돼요.</p>
+            <p className="mt-2 text-sm text-[#010D6E]/75">전부 답할 필요는 없어요. 목록에서 바로 시작하거나 위의 방에서 물건을 눌러도 돼요.</p>
           </div>
           <div aria-label="분야 목록 필터" className="flex flex-wrap gap-2">
             {([['all', '전체'], ['new', '아직 안 본 분야'], ['done', '내 결과']] as const).map(([value, label]) => (

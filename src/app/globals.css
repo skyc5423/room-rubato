@@ -1364,3 +1364,7 @@ h1, h2, h3, h4, p, span, div, button, a, li {
 @media (min-width: 640px) {
   #lesson-heading, #notebook-heading { scroll-margin-top: 8rem; }
 }
+
+@media (max-width: 639px) {
+  #room-stage, #taste-fields { scroll-margin-top: 0; }
+}
