@@ -344,7 +344,7 @@ export function RoomCanvas({
                 className="cursor-pointer group"
                 role="button"
                 tabIndex={0}
-                aria-label={`${obj.objectName} (${obj.domainLabel})`}
+                aria-label={`${obj.shortObject} · ${obj.domainLabel}`}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
                     e.preventDefault();

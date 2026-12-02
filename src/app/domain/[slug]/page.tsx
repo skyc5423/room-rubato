@@ -208,14 +208,7 @@ export default function DomainDetailPage() {
                   ? currentQuestion.optionA
                   : currentQuestion.optionB;
               return (
-                <button
-                  key={optKey}
-                  type="button"
-                  onClick={() => handleSelectOption(optKey)}
-                  aria-labelledby={`taste-option-${optKey}`}
-                  aria-describedby={`taste-context-${optKey}`}
-                  className="paper-postcard group flex min-w-0 flex-col justify-between rounded-xl p-2.5 text-left focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:rounded-2xl sm:p-5"
-                >
+                <div key={optKey} className="paper-postcard relative group flex min-w-0 flex-col justify-between rounded-xl p-2.5 text-left sm:rounded-2xl sm:p-5">
                   <div className="min-w-0">
                     <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-28 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
                       <SpecimenPlate
@@ -235,7 +228,14 @@ export default function DomainDetailPage() {
                   <span aria-hidden="true" className="mt-2 border-t border-[#0042AF]/15 pt-2 text-xs font-semibold text-[#0042AF] sm:mt-4 sm:text-sm">
                     이쪽 고르기 →
                   </span>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handleSelectOption(optKey)}
+                    aria-labelledby={`taste-option-${optKey}`}
+                    aria-describedby={`taste-context-${optKey}`}
+                    className="absolute inset-0 z-10 h-full w-full rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  />
+                </div>
               );
             })}
           </div>

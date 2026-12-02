@@ -139,14 +139,7 @@ export default function DailyPulsePage() {
             {(['A', 'B'] as const).map((optKey) => {
               const opt = optKey === 'A' ? pulse.optionA : pulse.optionB;
               return (
-                <button
-                  key={optKey}
-                  type="button"
-                  onClick={() => handlePhase1Select(optKey)}
-                  aria-labelledby={`daily-option-${optKey}`}
-                  aria-describedby={`daily-option-detail-${optKey}`}
-                  className="paper-postcard min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-6 flex flex-col justify-between group focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
-                >
+                <div key={optKey} className="paper-postcard relative min-w-0 text-left rounded-xl p-2 sm:rounded-2xl sm:p-6 flex flex-col justify-between group">
                   <div>
                     <div className="max-sm:[&>div]:mb-2 max-sm:[&>div>div:first-child]:!h-28 max-sm:[&>div>div:first-child>span]:hidden max-sm:[&>div>div:nth-child(2)]:hidden">
                       <SpecimenPlate variant={optKey} domainId={pulse.domainId} questionId={pulse.id} visualTone={opt.label} />
@@ -160,9 +153,16 @@ export default function DailyPulsePage() {
                   </div>
                   <div className="mt-2 sm:mt-5 pt-2 sm:pt-3 border-t border-[#0042AF]/15 flex items-center justify-between gap-1 text-xs text-[#0042AF]">
                     <span>이 답변 선택하기</span>
-                    <span>→</span>
+                    <span aria-hidden="true">→</span>
                   </div>
-                </button>
+                  <button
+                    type="button"
+                    onClick={() => handlePhase1Select(optKey)}
+                    aria-labelledby={`daily-option-${optKey}`}
+                    aria-describedby={`daily-option-detail-${optKey}`}
+                    className="absolute inset-0 z-10 h-full w-full rounded-[inherit] focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                  />
+                </div>
               );
             })}
             </div>

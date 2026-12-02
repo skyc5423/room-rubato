@@ -27,7 +27,7 @@ it('waits for hydration before displaying answer controls', () => {
 it('records a complete questionnaire only once after all choices', () => {
  let view: any; act(() => {view=create(<Page/>);});
  for(let i=0;i<10;i++) {
-  const choice=view.root.findAllByType('button').find((b:any)=>b.props.className?.includes('paper-postcard'));
+  const choice=view.root.findAllByType('button').find((b:any)=>b.props['aria-labelledby']?.startsWith('taste-option-'));
   expect(choice).toBeDefined();
   act(()=>{choice.props.onClick(); choice.props.onClick();});
  }
@@ -98,8 +98,15 @@ it('does not replace an unknown saved type with the first type',async()=>{
 it('puts both named answer cards in one comparison and leaves sign-in optional', () => {
   let view: any; act(() => {view = create(<Page/>);});
   try {
-    const cards=view.root.findAllByType('button').filter((b:any)=>b.props.className?.includes('paper-postcard'));
+    const cards=view.root.findAllByType('button').filter((b:any)=>b.props['aria-labelledby']?.startsWith('taste-option-'));
     expect(cards.map((b:any)=>b.props['aria-labelledby'])).toEqual(['taste-option-A','taste-option-B']);
+    for (const card of cards) {
+      const label = card.parent.findAllByType('h3').find((heading:any) => heading.props.id === card.props['aria-labelledby']);
+      const detail = card.parent.findAllByType('p').find((paragraph:any) => paragraph.props.id === card.props['aria-describedby']);
+      expect(label).toBeDefined();
+      expect(detail?.children.join('').length).toBeGreaterThan(0);
+      expect(card.children).toHaveLength(0);
+    }
     expect(JSON.stringify(view.toJSON())).toContain('로그인 없이 시작할 수 있어요.');
     expect(view.root.findAllByType('a').map((a:any)=>a.props.href)).toEqual(['/#room-stage']);
   } finally { act(()=>view.unmount()); }
