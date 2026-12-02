@@ -11,7 +11,7 @@ import { Navbar } from '../src/components/Navbar';
 let view: ReactTestRenderer;
 const openPanel = () => {
   act(() => { view = create(<Navbar />); });
-  act(() => view.root.findByProps({ 'aria-controls': 'account-panel' }).props.onClick());
+  act(() => view.root.findByProps({ 'aria-haspopup': 'dialog' }).props.onClick());
 };
 const text = () => JSON.stringify(view.toJSON());
 beforeEach(() => {
@@ -78,4 +78,16 @@ it('keeps visible associated auth field labels after typing, without sending cre
   expect(view.root.findByProps({ id: 'account-password' }).props.autoComplete).toBe('current-password');
   expect(fixture.store.loginWithEmail).not.toHaveBeenCalled();
   expect(fixture.store.loginWithGoogle).not.toHaveBeenCalled();
+});
+it('only names a controlled dialog while that dialog exists',()=>{
+ act(()=>{view=create(<Navbar/>);});
+ const trigger=()=>view.root.findByProps({'aria-haspopup':'dialog'});
+ expect(trigger().props['aria-expanded']).toBe(false);
+ expect(trigger().props['aria-controls']).toBeUndefined();
+ act(()=>trigger().props.onClick());
+ expect(trigger().props['aria-expanded']).toBe(true);
+ expect(view.root.findByProps({id:trigger().props['aria-controls']}).props.role).toBe('dialog');
+ act(()=>trigger().props.onClick());
+ expect(trigger().props['aria-controls']).toBeUndefined();
+ expect(view.root.findAllByProps({id:'account-panel'})).toHaveLength(0);
 });

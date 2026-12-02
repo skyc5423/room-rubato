@@ -38,7 +38,7 @@ export default function RootLayout({
                 <span className="font-display italic font-semibold text-[18px] text-[#010D6E]">
                   Room Rubato
                 </span>
-                <span className="opacity-30">·</span>
+                <span aria-hidden="true" className="opacity-30">·</span>
                 <span className="text-[#010D6E]/80">
                   내가 잘 아는 분야의 취향을 단서로 아직 몰랐던 내 취향을 찾습니다
                 </span>

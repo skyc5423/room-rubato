@@ -12,7 +12,7 @@ const listeners = new Map<string, (event: any) => void>();
 class ElementFixture { contains() { return false; } focus() {} querySelector() { return this; } querySelectorAll() { return []; } }
 const localWrite = vi.fn(), sessionWrite = vi.fn();
 const button = (text: string) => view.root.findAllByType('button').find(node => node.children.join('') === text)!;
-const open = () => act(() => view.root.findByProps({ 'aria-controls': 'account-panel' }).props.onClick());
+const open = () => act(() => view.root.findByProps({ 'aria-haspopup': 'dialog' }).props.onClick());
 const email = () => act(() => button('이메일 로그인').props.onClick());
 const password = () => view.root.findByProps({ id: 'account-password' });
 const typePassword = (value = 'synthetic-only-secret') => act(() => password().props.onChange({ target: { value } }));
@@ -41,7 +41,7 @@ afterEach(() => {
 it.each(['close', 'toggle', 'escape', 'outside', 'privacy link', 'route exit'])('clears the app-held secret on %s and does not authenticate', (path) => {
   act(() => {
     if (path === 'close') button('닫기 ✕').props.onClick();
-    if (path === 'toggle') view.root.findByProps({ 'aria-controls': 'account-panel' }).props.onClick();
+    if (path === 'toggle') view.root.findByProps({ 'aria-haspopup': 'dialog' }).props.onClick();
     if (path === 'escape') listeners.get('keydown')!({ key: 'Escape' });
     if (path === 'outside') listeners.get('pointerdown')!({ target: new ElementFixture() });
     if (path === 'privacy link') view.root.findAllByType('a').find(node => node.props.href === '/privacy')!.props.onClick();

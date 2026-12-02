@@ -297,7 +297,7 @@ export function Navbar() {
               }}
               ref={profileButtonRef}
               aria-expanded={isAuthModalOpen}
-              aria-controls="account-panel"
+              aria-controls={isAuthModalOpen ? 'account-panel' : undefined}
               aria-haspopup="dialog"
               className="whitespace-nowrap px-2.5 sm:px-3.5 py-1 min-h-11 rounded-full border border-[#0042AF]/35 bg-[#FFF9EB] text-[#010D6E] text-[12px] font-semibold hover:bg-[#FEF1D0] transition-colors flex items-center gap-1.5"
             >
@@ -309,7 +309,7 @@ export function Navbar() {
               ) : (
                 <span><span className="sm:hidden">내 방</span><span className="hidden sm:inline">로그인 · 내 방 저장</span></span>
               )}
-              <span className="text-[10px] opacity-80">▾</span>
+              <span aria-hidden="true" className="text-[10px] opacity-80">▾</span>
             </button>
           </nav>
 
@@ -330,7 +330,7 @@ export function Navbar() {
                 <button
                   type="button"
                   onClick={() => { dismissAuthPanel(); profileButtonRef.current?.focus(); }}
-                  className="text-[12px] text-[#0042AF]/80 hover:text-[#010D6E]"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center px-2 text-[12px] text-[#0042AF]/80 hover:text-[#010D6E] focus-visible:outline focus-visible:outline-2"
                 >
                   닫기 ✕
                 </button>

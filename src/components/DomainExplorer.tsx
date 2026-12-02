@@ -23,7 +23,7 @@ export function DomainExplorer({ completedIds, ready, onSelect }: Props) {
             <h2 id="domain-explorer-title" tabIndex={-1} className="text-xl font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">궁금한 분야부터 골라보세요</h2>
             <p className="mt-2 text-sm text-[#010D6E]/75">전부 답할 필요는 없어요. 목록에서 바로 시작하거나 위의 방에서 물건을 눌러도 돼요.</p>
           </div>
-          <div aria-label="분야 목록 필터" className="flex flex-wrap gap-2">
+          <div role="group" aria-label="분야 목록 필터" className="flex flex-wrap gap-2">
             {([['all', '전체'], ['new', '아직 안 본 분야'], ['done', '내 결과']] as const).map(([value, label]) => (
               <button key={value} type="button" disabled={!ready} aria-pressed={filter === value} onClick={() => setFilter(value)} className={`min-h-11 rounded-full border px-4 text-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-50 ${filter === value ? 'border-[#0042AF] bg-[#0042AF] text-white' : 'border-[#0042AF]/25 bg-white text-[#0042AF]'}`}>{label}</button>
             ))}

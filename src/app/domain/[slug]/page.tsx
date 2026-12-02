@@ -218,7 +218,7 @@ export default function DomainDetailPage() {
             </div>
           </div>
 
-          <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-question" aria-describedby="taste-progress-note" className="mx-auto mb-3 max-w-[700px] scroll-mt-6 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-6 sm:scroll-mt-28">
+          <div ref={stepRef} tabIndex={-1} role="group" aria-labelledby="taste-question" aria-describedby="taste-progress-note" className="mx-auto mb-3 max-w-[700px] scroll-mt-6 rounded-lg focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:mb-6 sm:scroll-mt-28">
             <h2 id="taste-question" className="font-editorial text-[18px] leading-snug text-[#010D6E] sm:text-[24px]">
               Q{currentIdx + 1}. {currentQuestion.prompt}
             </h2>
@@ -272,11 +272,11 @@ export default function DomainDetailPage() {
           </div>
         </div>
       ) : !matchedPhenotype ? (
-        <div ref={stepRef} tabIndex={-1} aria-label="저장된 결과 확인" className="paper-sheet scroll-mt-6 rounded-2xl p-4 focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 md:p-10"><UnavailableResult domain={domain} scores={existingCompletion?.axisScores} log={state.choiceTelemetryLog}/></div>
+        <div ref={stepRef} tabIndex={-1} role="group" aria-label="저장된 결과 확인" className="paper-sheet scroll-mt-6 rounded-2xl p-4 focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 md:p-10"><UnavailableResult domain={domain} scores={existingCompletion?.axisScores} log={state.choiceTelemetryLog}/></div>
       ) : (
         <div className="space-y-8">
           <div className="paper-sheet rounded-2xl p-4 sm:rounded-3xl sm:p-7 md:p-10">
-            <div ref={stepRef} tabIndex={-1} aria-labelledby="taste-result-title" className="mb-6 flex scroll-mt-6 flex-col items-start gap-4 rounded-lg focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 sm:flex-row sm:gap-6">
+            <div ref={stepRef} tabIndex={-1} role="group" aria-labelledby="taste-result-title" className="mb-6 flex scroll-mt-6 flex-col items-start gap-4 rounded-lg focus-visible:outline focus-visible:outline-2 sm:scroll-mt-28 sm:flex-row sm:gap-6">
               {roomObj && (
                 <div className="hidden h-36 w-36 shrink-0 overflow-hidden rounded-2xl border border-[#0042AF]/30 bg-[#FFF9EB] sm:block">
                   <img
