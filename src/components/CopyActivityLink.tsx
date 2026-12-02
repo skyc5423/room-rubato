@@ -3,10 +3,10 @@
 import {useState} from 'react';
 const shareableLessons = new Set(['light','rhythm','space','contrast','context','complexity','perspective','syncopation']);
 
-type Target = {lesson: string} | {edition:'two-waves'};
+type Target = {lesson: string} | {edition:'two-waves' | 'ragtime'};
 export function publicActivityURL(target:Target) {
   const base='https://room-rubato.vercel.app';
-  if(!('lesson' in target))return base+'/observe/two-waves';
+  if(!('lesson' in target))return target.edition === 'ragtime' ? base+'/observe/ragtime' : base+'/observe/two-waves';
   if(!shareableLessons.has(target.lesson))return base+'/notes';
   return base+'/notes?'+new URLSearchParams({lesson:target.lesson}).toString();
 }

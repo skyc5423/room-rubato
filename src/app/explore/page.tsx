@@ -37,6 +37,7 @@ export default function ExplorePage(){
   <section id="try-content" aria-labelledby="try-title" className="scroll-mt-36 border-t border-[#0042AF]/25 py-7">
    <p className="text-sm text-[#0042AF]">02 · 8개의 관찰 활동</p><h2 id="try-title" className="mt-2 text-2xl font-semibold">직접 바꿔 보기</h2>
    <p className="mt-3 max-w-3xl text-sm leading-6">빛·배열·강조를 바꿔 보세요. 원한다면 관찰실에서 선택과 메모를 남길 수 있어요.</p>
+   <Link href="/observe/ragtime" className={`${linkStyle} mt-2 text-sm`}>음악 · 박이 엇갈리는 리듬 듣기 →</Link>
    <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{tasteLessons.map(lesson=><article key={lesson.id} className={cardStyle}>
     <p className="text-xs text-[#0042AF]">{lesson.category} · 약 {lesson.minutes}분 · 기록 가능</p><h3 className="mt-3 text-lg font-semibold">{lesson.title}</h3><p className="my-3 text-sm leading-6">{lesson.subtitle}</p>
     <Link data-explore-destination href={`/notes?lesson=${lesson.id}`} className={`${linkStyle} mt-auto`}>{lesson.term.split(' · ')[0]} 살펴보기 →</Link>

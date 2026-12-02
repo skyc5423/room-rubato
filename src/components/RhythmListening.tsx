@@ -40,8 +40,7 @@ export function RhythmListening() {
   }
   return <div className="mt-4 rounded-xl border border-[#0042AF]/20 bg-white p-4">
     <h3 className="font-semibold">박과 패턴을 나눠 듣기</h3>
-    <p className="mt-2 text-sm leading-6">먼저 기기 볼륨을 낮춰주세요. 기준 박만 들어본 뒤 A와 B를 비교해 보세요. 낮은 소리는 일정한 박, 높은 소리는 비교할 패턴입니다.</p>
-    <p className="mt-2 text-sm leading-6">A와 B는 같은 속도이며 네 박 패턴 한 차례마다 높은 소리가 각각 4번 납니다. A에서는 두 소리가 겹치고, B에서는 일부가 따로 들려요. 네 박 패턴을 두 번 반복해 약 5초씩 재생합니다.</p>
+    <p className="mt-2 text-sm leading-6">볼륨을 낮추고 A와 B를 약 5초씩 들어 보세요. 낮은 소리는 기준 박이에요.</p>
     <div className="mt-3 flex flex-wrap gap-2">
       <button type="button" onClick={()=>void play('pulse')} className="min-h-11 rounded-xl border border-[#0042AF]/30 px-4 text-sm" aria-pressed={playing==='pulse'}>기준 박만 듣기</button>
       {(['a','b'] as const).map(p=><button type="button" key={p} onClick={()=>void play(p)} className="min-h-11 rounded-xl bg-[#0042AF] px-4 text-sm text-white" aria-pressed={playing===p}>{p.toUpperCase()} 듣기</button>)}
@@ -49,6 +48,6 @@ export function RhythmListening() {
     </div>
     <p role="status" className="mt-2 text-xs">{error|| (playing?`${playing==='pulse'?'기준 박':playing.toUpperCase()} 재생 중`:'직접 만든 합성음입니다. 음원이나 음성은 수집하지 않습니다.')}</p>
     <p className="mt-3 text-xs leading-5">기준 박은 비교를 돕는 소리이며 세 번째 선택지가 아닙니다. 듣기 동작은 기록에 저장하지 않아요.</p>
-    <details className="mt-3 text-sm leading-6"><summary className="min-h-11 cursor-pointer">소리 없이 위치 읽기</summary><p>{RHYTHM_NO_SOUND_READING}</p></details>
+    <details className="mt-3 text-sm leading-6"><summary className="min-h-11 cursor-pointer">소리 없이 위치 읽기</summary><p>{RHYTHM_NO_SOUND_READING}</p><p className="mt-2">A와 B는 같은 속도예요. 네 박마다 높은 소리가 4번 나고, 높은 소리의 위치만 달라요.</p></details>
   </div>;
 }
