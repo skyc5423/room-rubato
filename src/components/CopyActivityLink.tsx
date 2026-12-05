@@ -5,6 +5,7 @@ const shareableLessons = new Set(['light','rhythm','space','contrast','context',
 
 const shareableComparisons = new Set(['light-and-edges','gaze-and-frame']);
 const editorialPaths = {
+  'munbangdo-feathers': '/observe/munbangdo-feathers',
   'two-waves': '/observe/two-waves',
   'corridor-lines': '/observe/corridor-lines',
   'two-tones': '/observe/two-tones',

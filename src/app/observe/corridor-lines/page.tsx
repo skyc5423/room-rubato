@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import Link from 'next/link';
 import { StaticContrastFallback } from '@/components/StaticContrastFallback';
+import { CorridorObservationLink } from '@/components/CorridorObservationLink';
 import { CopyActivityLink } from '@/components/CopyActivityLink';
 
 const url='https://room-rubato.vercel.app/observe/corridor-lines';
@@ -46,16 +46,16 @@ export default function CorridorLinesObservation() {
    <CorridorDrawing />
    <figcaption className="mt-2 text-xs leading-5">윗줄과 아랫줄의 끝을 눈으로 짚어 보세요.</figcaption>
   </figure>
-  <details className="mt-3 border-y border-[#0042AF]/25 text-sm leading-6">
+  <details id="corridor-observation-reveal" className="mt-3 border-y border-[#0042AF]/25 text-sm leading-6">
    <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2">복도의 금을 가리고 길이 확인하기</summary>
    <p className="mb-3">두 선은 같은 길이예요. 복도의 금을 빼고 끝을 이으면, 같은 세로 안내선에 닿아요.</p>
    <CorridorDrawing check />
    <p className="my-3">주변 선의 배치 때문에 두 막대가 다르게 보일 수 있어요. 처음부터 같아 보였어도 괜찮아요. 이 그림은 시력을 검사하지 않아요.</p>
    <p className="pb-4">폰조 착시를 바탕으로 루바토에서 다시 그렸어요. <a className={link} href="https://pmc.ncbi.nlm.nih.gov/articles/PMC7297846/">같은 길이의 선과 방향을 비교한 연구</a></p>
   </details>
-  <Link data-requires-js href="/notes?lesson=contrast" className={`${link} mt-4 text-sm`}>다음 관찰: 배경을 바꾸고 색 비교하기 →</Link>
+  <CorridorObservationLink className={`${link} mt-4 text-sm`}>다음 관찰: 배경을 바꾸고 색 비교하기 →</CorridorObservationLink>
   <StaticContrastFallback />
   <div className="mt-4"><CopyActivityLink target={{edition:'corridor-lines'}}/></div>
-  <Link href="/explore#try-content" className={`${link} mt-4 text-sm`}>다른 관찰 활동 보기</Link>
+  <CorridorObservationLink destination="explore" className={`${link} mt-4 text-sm`}>다른 관찰 활동 보기</CorridorObservationLink>
  </article>;
 }

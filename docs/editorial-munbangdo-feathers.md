@@ -1,0 +1,6 @@
+# Rubato editorial candidate: 꽃병 옆에 꽂힌 것
+Separate editorial candidate based on R68. Not deployed or pushed.
+
+- Primary catalogue: https://www.metmuseum.org/art/collection/search/73134 . The museum identifies three peacock feathers in a vase in panel 3 from the right. Full photo (156108) and detail (156109) agree visually: the narrow vase and three distinct eyespots are on that panel. Neither text nor crop relies on the earlier disputed clock position.
+- Artist unidentified. Books and Scholars' Possessions (문방도), early 20th century, Korean, 10-panel folding screen, ink and color on silk. The Metropolitan Museum of Art, Purchase, Shelby White Gift, 2005, 2005.385. Public Domain; museum Open Access: https://www.metmuseum.org/hubs/open-access .
+- Unmodified source image URLs: https://collectionapi.metmuseum.org/api/collection/v1/iiif/73134/156109/main-image (900×1200) and https://collectionapi.metmuseum.org/api/collection/v1/iiif/73134/156108/main-image (1200×496). The webpage displays a selected viewport of the detail, labelled as an excerpt, and the whole screen is available after reveal. No remote asset loads, scripts, storage, data collection, third-party submission, or production change.

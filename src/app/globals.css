@@ -1366,6 +1366,10 @@ h1, h2, h3, h4, p, span, div, button, a, li {
 
 /* Notebook navigation explicitly aligns its heading; the mobile navbar stays in flow. */
 #lesson-heading, #notebook-heading { scroll-margin-top: 1.5rem; }
+@media (max-width: 639px) {
+  /* Give the native lesson jump room for the initial mobile layout to settle. */
+  #lesson-heading:target { scroll-margin-top: 3rem; }
+}
 @media (min-width: 640px) {
   #lesson-heading, #notebook-heading { scroll-margin-top: 8rem; }
 }

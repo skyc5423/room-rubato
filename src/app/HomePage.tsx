@@ -302,6 +302,7 @@ export default function HomePage() {
           <h1 id="room-heading" className="font-editorial text-2xl font-semibold leading-tight text-[#010D6E] sm:text-4xl">좋아하는 것 하나부터</h1>
           <p data-requires-js className="mt-2 text-sm leading-6 text-[#010D6E]">그림에서 하나를 눌러 비교해 보세요. 모든 분야는 아래 목록에 있어요. 로그인은 필요 없어요.</p>
           <a data-requires-js href="#taste-fields" className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0042AF] px-4 py-2 text-sm font-semibold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">취향 분야 고르기 →</a>
+          <a data-requires-js href="/observe/corridor-lines" className="ml-3 mt-3 inline-flex min-h-11 items-center text-sm font-semibold text-[#0042AF] underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">복도 그림에서 두 선 비교하기</a>
           <noscript><p className="mt-2 text-sm leading-6">취향 질문에 답하려면 자바스크립트를 켜 주세요. 아래 그림 관찰은 바로 열 수 있어요.</p><a href="/observe/corridor-lines" className="mt-2 inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4">복도 그림에서 두 선 비교하기 →</a></noscript>
         </div>
         <div className="relative h-[clamp(13rem,57vw,23rem)] w-full overflow-hidden border-b border-[#0042AF]/20 sm:h-[clamp(23rem,57vw,46rem)]">

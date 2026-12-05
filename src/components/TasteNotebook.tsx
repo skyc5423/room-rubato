@@ -90,6 +90,35 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
         // The native jump can happen before the diagram has its final layout.
         if(anchor==='#notebook-storage'){
           document.getElementById('notebook-storage')?.scrollIntoView?.({block:'start',behavior:'instant'});
+        } else if(anchor==='#lesson-heading' && window.matchMedia?.('(max-width: 639px)').matches){
+          // A native hash jump can settle before mobile font metrics do.
+          // Do not override scrolling or focus the reader has already chosen.
+          const url = window.location.href;
+          const heading = lessonHeading.current;
+          let cancelled = false;
+          const cancel = () => { cancelled = true; };
+          const actions = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+          for (const action of actions) window.addEventListener(action, cancel, {capture:true,passive:true});
+          let frame = window.requestAnimationFrame(() => ensureVisible());
+          function ensureVisible() {
+            if(cancelled || !heading?.isConnected || window.location.href!==url)return;
+            const active = document.activeElement;
+            if(active!==heading && active!==document.body && active!==document.documentElement)return;
+            const rect = heading.getBoundingClientRect();
+            if(rect.top<12 || rect.bottom>window.innerHeight)
+              heading.scrollIntoView?.({block:'start',behavior:'instant'});
+          }
+          document.fonts?.ready.then(() => {
+            if(!cancelled){
+              window.cancelAnimationFrame(frame);
+              frame = window.requestAnimationFrame(ensureVisible);
+            }
+          });
+          return () => {
+            cancel();
+            window.cancelAnimationFrame(frame);
+            for (const action of actions) window.removeEventListener(action, cancel, true);
+          };
         }
         return;
       }
@@ -107,7 +136,12 @@ export function TasteNotebook({initialLesson}:{initialLesson?:string} = {}) {
     if(!window.location?.href || !window.history)return;
     const url=new URL(window.location.href);
     if(url.pathname!=='/notes')return;
-    if(id)url.searchParams.set('lesson',id);else url.searchParams.delete('lesson');
+    if(id)url.searchParams.set('lesson',id);
+    else {
+      url.searchParams.delete('lesson');
+      // The lesson heading does not exist in the notebook list.
+      if(url.hash==='#lesson-heading')url.hash='';
+    }
     if(url.href===window.location.href)return;
     const data={...window.history.state};
     // Let Next copy its own internal state and synchronize the canonical URL.

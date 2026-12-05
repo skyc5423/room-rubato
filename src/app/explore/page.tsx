@@ -15,6 +15,30 @@ export const metadata: Metadata = {
 };
 const linkStyle='inline-flex min-h-11 items-center underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4';
 const cardStyle='flex min-w-0 flex-col rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5 sm:p-6';
+// Static, same-document fallback for the native featured link before React hydrates.
+const featuredBackFallback = `(() => {
+  const link = document.getElementById('rubato-featured-observation');
+  const href = '/observe/munbangdo-feathers';
+  const section = 'weekly-current-title';
+  const key = 'rubatoExploreBack';
+  if (!(link instanceof HTMLAnchorElement) || link.getAttribute('href') !== href) return;
+  link.addEventListener('click', event => {
+    if (location.pathname !== '/explore' || event.button !== 0 ||
+        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const top = link.getBoundingClientRect().top;
+    if (!Number.isFinite(top)) return;
+    try { history.replaceState({...history.state, [key]:{href,section,top,hash:location.hash,keyboard:event.detail === 0}}, ''); }
+    catch { /* Leave native navigation intact if the history entry is unavailable. */ }
+  });
+  window.addEventListener('pageshow', () => {
+    const entry = history.state?.[key];
+    const active = document.activeElement;
+    if (location.pathname === '/explore' && entry?.href === href && entry.section === section &&
+        entry.hash === location.hash && entry.keyboard === true && link.isConnected &&
+        (active === document.body || active === document.documentElement)) link.focus({preventScroll:true});
+  });
+})();`;
+
 export default function ExplorePage(){
  return <div data-explore className="mx-auto max-w-6xl px-5 pb-20 pt-5 text-[#010D6E] sm:px-8 sm:pt-36">
   <header className="max-w-3xl">
@@ -30,10 +54,12 @@ export default function ExplorePage(){
   <noscript><section className="my-4 rounded-2xl border border-[#0042AF]/25 bg-[#FFFDF7] p-5"><h2 className="text-xl font-semibold">그림 한 장부터</h2><p className="mt-2 text-sm leading-6">두 선 중 어느 쪽이 더 길어 보이나요? 자바스크립트 없이 답을 확인할 수 있어요.</p><Link href="/observe/corridor-lines" className={`${linkStyle} mt-2`}>복도 그림에서 두 선 비교하기 →</Link></section></noscript>
   <ExploreNotebookReturn />
   <section aria-labelledby="weekly-current-title" className="border-y border-[#0042AF]/25 py-4">
-   <p className="text-xs font-semibold text-[#0042AF]">관찰 02 · 12월 2일 · 그림 두 장</p>
-   <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
-   <p className="mt-2 text-sm leading-6">호쿠사이의 두 인쇄본을 보세요. 후지산 위 하늘은 어느 쪽이 더 밝나요?</p>
-   <Link href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
+   <p className="text-xs font-semibold text-[#0042AF]">관찰 03 · 그림 한 장</p>
+   <h2 id="weekly-current-title" className="mt-1 font-editorial text-2xl">꽃병 옆에 꽂힌 것</h2>
+   <p className="mt-2 text-sm leading-6">책과 그릇이 그려진 문방도에서 작은 꽃병 옆에 꽂힌 것을 찾아보세요.</p>
+   {/* Use a document navigation so WebKit discards the previous route metadata. */}
+   <a id="rubato-featured-observation" data-explore-destination href="/observe/munbangdo-feathers" className={`${linkStyle} mt-1`}>문방도 들여다보기 →</a>
+   <script dangerouslySetInnerHTML={{__html: featuredBackFallback}} />
   </section>
   <p className="mt-3 text-sm leading-6">
    <Link href="/daily" className={linkStyle}>오늘의 질문 답해 보기 →</Link>
@@ -75,6 +101,15 @@ export default function ExplorePage(){
    <p className="mt-1 max-w-xl text-sm leading-6">아래 주소를 RSS 리더에 추가해 새 관찰을 읽을 수 있어요. 루바토에 가입하거나 이메일을 남길 필요는 없어요.</p>
    <a href="/observations.xml" className={`${linkStyle} mt-1 text-sm`}>관찰 소식 RSS 주소 열기 →</a>
   </section>
+  <details className="border-t border-[#0042AF]/25 py-4">
+   <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">지난 관찰 02 보기</summary>
+   <section aria-labelledby="weekly-waves-title" className="border-t border-[#0042AF]/25 py-4">
+   <p className="text-xs font-semibold text-[#0042AF]">지난 관찰 02 · 12월 2일 · 그림 두 장</p>
+   <h2 id="weekly-waves-title" className="mt-1 font-editorial text-2xl">같은 파도, 다른 인상</h2>
+   <p className="mt-2 text-sm leading-6">호쿠사이의 두 인쇄본을 보세요. 후지산 위 하늘은 어느 쪽이 더 밝나요?</p>
+   <Link data-explore-destination href="/observe/two-waves" className={`${linkStyle} mt-1`}>파도 그림 두 장 비교하기 →</Link>
+   </section>
+  </details>
   <details className="border-t border-[#0042AF]/25 py-4">
    <summary className="min-h-11 cursor-pointer py-3 font-semibold focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2">지난 관찰 01 보기</summary>
   <section aria-labelledby="weekly-observation-title" className="border-t border-[#0042AF]/25 py-7">

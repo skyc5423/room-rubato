@@ -6,7 +6,8 @@ import Weave from '../src/app/observe/fibre-weave/page';
 
 it.each([Corridor,Waves,Weave])('keeps the notebook link for JS and provides a native no-save observation without JS', (Page)=>{
  const markup=renderToStaticMarkup(<Page/>);
- expect(markup).toMatch(/data-requires-js="true"[^>]*(?:href="\/notes\?lesson=contrast"|>(?:(?!<\/section>)[\s\S])*href="\/notes\?lesson=contrast")/);
+ const notebookHref = Page===Corridor ? String.raw`/notes\?lesson=contrast#lesson-heading` : String.raw`/notes\?lesson=contrast`;
+ expect(markup).toMatch(new RegExp(String.raw`data-requires-js="true"[^>]*(?:href="${notebookHref}"|>(?:(?!</section>)[\s\S])*href="${notebookHref}")`));
  const fallback=markup.match(/<noscript><details[\s\S]*?<\/noscript>/)?.[0]??'';
  expect(fallback).toContain('다음 관찰: 두 배경에서 가운데 색 비교하기');
  expect(fallback.match(/data-contrast-center="(?:left|right)"[^>]*fill="#7e948c"/g)).toHaveLength(2);
