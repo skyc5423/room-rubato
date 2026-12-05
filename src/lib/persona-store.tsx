@@ -1,6 +1,10 @@
 'use client';
 
-import React, { createContext, useContext, useEffect, useState } from 'react';
+import { koreanDay } from '@/lib/daily-date';
+
+import {PENDING_AUTH_CONSENT_KEY,pendingAuthConsentAt} from './pending-auth-consent';
+
+import React, { createContext, useContext, useEffect, useState, useRef } from 'react';
 import {
   clampUnit,
   computeResponseConviction,
@@ -20,7 +24,11 @@ import {
   Layer3AestheticVector,
   MasterDomain,
 } from './types';
-import { isSupabaseConfigured, supabase } from './supabase';
+import type { Session } from '@supabase/supabase-js';
+import { supabase } from './supabase';
+import { isEmailSignupEnabled, EMAIL_SIGNUP_PAUSED_MESSAGE } from './auth-availability';
+import { derivePersonaVectors } from './persona-scoring';
+import { saveProfileCAS, type ProfileWrite } from './profile-cas';
 
 export interface PersonaState {
   demographics?: DemographicProfile;
@@ -43,20 +51,28 @@ interface PersonaContextValue {
   state: PersonaState;
   isHydrated: boolean;
   currentUserId: string;
+  syncError: string | null;
+  guestSavePhase: 'idle' | 'saving' | 'saved' | 'failed';
+  retrySync: () => void;
+  reloadServerProfile: () => Promise<void>;
+  syncConflict: boolean;
+  recoveryDraft: PersonaState | null;
+  clearRecoveryDraft: () => void;
   authUser: AuthSessionUser | null;
   loginWithEmail: (payload: {
     email: string;
     password: string;
+    mode?: 'signin' | 'signup';
     consentAgreed: boolean;
     demographics?: DemographicProfile;
-  }) => Promise<{ ok: boolean; error?: string; isNewUser?: boolean }>;
+  }) => Promise<{ ok: boolean; error?: string; isNewUser?: boolean; needsEmailConfirmation?: boolean }>;
   loginWithGoogle: (payload: {
     googleEmail?: string;
     consentAgreed: boolean;
     demographics?: DemographicProfile;
-  }) => Promise<{ ok: boolean; error?: string; isNewUser?: boolean }>;
-  logoutToGuest: () => Promise<void>;
-  deleteAccountAndData: () => Promise<{ ok: boolean; error?: string }>;
+  }) => Promise<{ ok: boolean; error?: string; isNewUser?: boolean; needsEmailConfirmation?: boolean }>;
+  logoutToGuest: () => Promise<{ ok: boolean; error?: string }>;
+  deletePersonaData: () => Promise<{ ok: boolean; error?: string }>;
   updateDemographics: (patch: Partial<DemographicProfile>) => void;
   recordQuestionChoice: (payload: {
     domain: MasterDomain;
@@ -71,6 +87,7 @@ interface PersonaContextValue {
     phase1Choice: 'A' | 'B';
     phase1ResponseTimeMs: number;
     phase2ChoiceAfterSocialProof: 'A' | 'B';
+    answeredAt?: number;
   }) => void;
   recordCurationFeedback: (payload: {
     curationId: string;
@@ -79,11 +96,17 @@ interface PersonaContextValue {
     reaction: 'resonant' | 'not_me';
   }) => void;
   applyAnchorPresetDemo: () => void;
-  resetAllData: () => void;
 }
 
-const STORAGE_KEY = 'room_rubato_persona_state_v2';
+// Never reuse the legacy shared key: it may contain another account's data.
+const STORAGE_KEY = 'room_rubato_guest_state_v4';
+const GUEST_STORAGE_ERROR = '이 브라우저에 기록을 저장하지 못했어요. 탭을 닫기 전에 다시 시도하거나 기록을 내려받아 주세요.';
+const CONSENT_KEY = PENDING_AUTH_CONSENT_KEY;
+const CONSENT_VERSION = '2026-11-10';
 const AUTH_SESSION_KEY = 'room_rubato_auth_session_v3';
+// Enable only after CAS schema + permission cutover have been verified.
+const CAS_ENABLED = process.env.NEXT_PUBLIC_PERSONA_CAS_ENABLED === 'true';
+const draftKey = (uid: string) => `room_rubato_unsaved_profile_v1:${uid}`;
 
 const INITIAL_DEMO_TIMESTAMP = '2026-11-06T09:00:00.000Z';
 
@@ -206,6 +229,37 @@ const BLANK_ROOM_STATE: PersonaState = {
 
 const DEFAULT_STATE: PersonaState = BLANK_ROOM_STATE;
 
+type GuestRecord = { state: PersonaState; reset: string | null; present: boolean };
+type GuestChange = (previous: PersonaState) => PersonaState;
+
+function readGuestRecord(): GuestRecord {
+  const raw = localStorage.getItem(STORAGE_KEY);
+  let input: (Partial<PersonaState> & { guestResetId?: string }) | null = null;
+  try { input = JSON.parse(raw || 'null'); } catch { /* Old unreadable storage was treated as empty. */ }
+  return {
+    state: sanitizePersonaState(input),
+    reset: typeof input?.guestResetId === 'string' ? input.guestResetId : null,
+    present: raw !== null,
+  };
+}
+
+function writeGuestRecord(state: PersonaState, reset: string | null): GuestRecord {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(reset ? { ...state, guestResetId: reset } : state));
+  return { state, reset, present: true };
+}
+
+function withGuestStorageLock<T>(task: () => T): Promise<T> {
+  // No network. The lock only coordinates writes by tabs at the same origin.
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    return navigator.locks.request(STORAGE_KEY, () => task());
+  }
+  return Promise.resolve().then(task);
+}
+
+function guestWasReset(previous: GuestRecord, next: GuestRecord) {
+  return previous.reset !== next.reset || (previous.present && !next.present);
+}
+
 function sanitizePersonaState(input: Partial<PersonaState> | null | undefined): PersonaState {
   if (!input || typeof input !== 'object') return DEFAULT_STATE;
   const cleanedCompleted: Record<number, CompletedDomainResult> = {};
@@ -254,396 +308,369 @@ const PersonaContext = createContext<PersonaContextValue | null>(null);
 export function PersonaProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<PersonaState>(DEFAULT_STATE);
   const [authUser, setAuthUser] = useState<AuthSessionUser | null>(null);
-  const [sessionToken, setSessionToken] = useState<string>('');
   const [isHydrated, setIsHydrated] = useState(false);
-
+  const [syncError, setSyncError] = useState<string | null>(null);
+  const [syncConflict, setSyncConflict] = useState(false);
+  const [recoveryDraft, setRecoveryDraft] = useState<PersonaState | null>(null);
+  const revision = useRef<string | null>(null);
+  const pendingWrite = useRef<{ write: ProfileWrite; serialized: string; reset?: boolean } | null>(null);
+  const blocked = useRef(false);
+  const [reloadToken, setReloadToken] = useState(0);
+  const owner = useRef<string | null>(null);
+  const generation = useRef(0);
+  const lastSaved = useRef('');
+  const writes = useRef<Promise<void>>(Promise.resolve());
+  const paused = useRef(false);
+  const consent = useRef<string | null>(null);
   const currentUserId = authUser ? authUser.maskedEmail : '게스트';
 
-  useEffect(() => {
-    let savedSession: {
-      userUuid: string;
-      maskedEmail: string;
-      provider: 'google' | 'email';
-      sessionToken: string;
-    } | null = null;
+  const guestRecord = useRef<GuestRecord>({ state: DEFAULT_STATE, reset: null, present: false });
+  const guestPending = useRef<GuestChange[]>([]);
+  const [guestSavePhase, setGuestSavePhase] = useState<PersonaContextValue['guestSavePhase']>('idle');
+  const guestConflict = '다른 탭에서 이 브라우저 기록을 지웠어요. 이전 변경은 다시 저장하지 않았어요.';
 
-    try {
-      const rawSession = localStorage.getItem(AUTH_SESSION_KEY);
-      if (rawSession) {
-        savedSession = JSON.parse(rawSession);
-        if (savedSession?.userUuid && savedSession?.sessionToken) {
-          setAuthUser({
-            userUuid: savedSession.userUuid,
-            maskedEmail: savedSession.maskedEmail,
-            provider: savedSession.provider,
-          });
-          setSessionToken(savedSession.sessionToken);
-        }
-      }
+  const loadGuest = () => {
+    guestPending.current = [];
+    setGuestSavePhase('idle');
+    try { guestRecord.current = readGuestRecord(); }
+    catch { guestRecord.current = { state: DEFAULT_STATE, reset: null, present: false }; }
+    return guestRecord.current.state;
+  };
 
-      const storageKey = savedSession?.userUuid
-        ? `${STORAGE_KEY}_${savedSession.userUuid}`
-        : STORAGE_KEY;
-      const rawState =
-        localStorage.getItem(storageKey) ??
-        localStorage.getItem(STORAGE_KEY) ??
-        localStorage.getItem('room_rubato_persona_state_v1');
-      if (rawState) {
-        setState(sanitizePersonaState(JSON.parse(rawState)));
-      }
-    } catch (e) {
-      console.error('Failed to load persona state:', e);
+  const applyGuestStorageUpdate = (next: GuestRecord) => {
+    if (guestWasReset(guestRecord.current, next)) {
+      const hadPending = guestPending.current.length > 0;
+      guestPending.current = [];
+      setGuestSavePhase('idle');
+      guestRecord.current = next;
+      setState(next.state);
+      if (hadPending) setSyncError(guestConflict);
+      return true;
     }
+    return false;
+  };
 
-    // Supabase Auth 세션 확인 (설정된 경우)
+  const flushGuest = () => {
+    if (!guestPending.current.length || owner.current || paused.current) return;
+    const id = generation.current;
+    setGuestSavePhase('saving');
+    void withGuestStorageLock(() => {
+      if (id !== generation.current || owner.current || paused.current || !guestPending.current.length) return;
+      const next = readGuestRecord();
+      if (applyGuestStorageUpdate(next)) return;
+      const updated = guestPending.current.reduce((current, change) => change(current), next.state);
+      guestRecord.current = writeGuestRecord(updated, next.reset);
+      guestPending.current = [];
+      setGuestSavePhase('saved');
+      setState(updated);
+      setSyncError(previous => previous === GUEST_STORAGE_ERROR || previous === guestConflict ? null : previous);
+    }).catch(() => {
+      if (id === generation.current && !owner.current && guestPending.current.length) {
+        setGuestSavePhase('failed');
+        setSyncError(GUEST_STORAGE_ERROR);
+      }
+    });
+  };
+
+  const mutatePersona = (change: GuestChange) => {
+    if (!isHydrated || paused.current) return;
+    if (authUser) { setState(change); return; }
+    if (owner.current) return;
+    guestPending.current.push(change);
+    setState(change);
+    flushGuest();
+  };
+
+  useEffect(() => {
+    let alive = true;
     const sb = supabase;
-    if (isSupabaseConfigured && sb) {
-      sb.auth
-        .getSession()
-        .then(async ({ data: { session } }) => {
-          if (session?.user) {
-            const uid = session.user.id;
-            const email = session.user.email || 'user@google.com';
-            const [local, domain] = email.split('@');
-            const masked = `${(local || 'u').slice(0, 2)}***@${domain || 'auth'}`;
-            const prov =
-              session.user.app_metadata?.provider === 'google'
-                ? 'google'
-                : 'email';
-            setAuthUser({ userUuid: uid, maskedEmail: masked, provider: prov });
-
-            const { data: row } = await sb
-              .from('persona_profiles')
-              .select('state')
-              .eq('user_id', uid)
-              .single();
-            if (row?.state) {
-              setState(sanitizePersonaState(row.state as Partial<PersonaState>));
-            }
-          }
-        })
-        .catch(() => {})
-        .finally(() => setIsHydrated(true));
-      return;
-    }
-
-    if (!savedSession?.userUuid || !savedSession?.sessionToken) {
-      setIsHydrated(true);
-      return;
-    }
-
-    fetch(
-      `/api/users?userUuid=${encodeURIComponent(savedSession.userUuid)}`,
-      {
-        headers: {
-          'x-session-token': savedSession.sessionToken,
-        },
-      }
-    )
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (data?.user?.state) {
-          setState(sanitizePersonaState(data.user.state));
+    // Old demo sessions are not proof of authentication.
+    try { localStorage.removeItem(AUTH_SESSION_KEY); } catch { /* Storage may be unavailable. */ }
+    const hydrate = async (session: Session | null) => {
+      const id = ++generation.current;
+      owner.current = null;
+      consent.current = null;
+      revision.current = null; pendingWrite.current = null; blocked.current = false;
+      setSyncConflict(false); setRecoveryDraft(null);
+      setIsHydrated(false);
+      setAuthUser(null);
+      setState(DEFAULT_STATE);
+      setSyncError(null);
+      if (!session?.user || !sb) {
+        if (alive) {
+          const guest = loadGuest();
+          lastSaved.current = JSON.stringify(guest);
+          setState(guest);
+          setIsHydrated(true);
         }
-      })
-      .catch(() => {})
-      .finally(() => {
-        setIsHydrated(true);
-      });
-  }, []);
-
-  useEffect(() => {
-    if (!isHydrated) return;
-    try {
-      const storageKey = authUser?.userUuid
-        ? `${STORAGE_KEY}_${authUser.userUuid}`
-        : STORAGE_KEY;
-      localStorage.setItem(storageKey, JSON.stringify(state));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-    } catch (e) {
-      console.error('Failed to save persona state:', e);
-    }
-
-    // 비로그인 게스트 모드는 브라우저 로컬에만 저장
-    if (!authUser?.userUuid) return;
-
-    // 1) Supabase 연동 시 public.persona_profiles 테이블에 익명 UUID로만 저장
-    if (isSupabaseConfigured && supabase) {
-      const completedCount = Object.keys(state.completedDomains).length;
-      supabase
-        .from('persona_profiles')
-        .upsert({
-          user_id: authUser.userUuid,
-          gender: state.demographics?.gender || 'unspecified',
-          age_group: state.demographics?.ageGroup || 'unspecified',
-          occupation: state.demographics?.occupation || 'unspecified',
-          completed_count: completedCount,
-          state,
-          updated_at: new Date().toISOString(),
-        })
-        .then(() => {});
-      return;
-    }
-
-    // 2) 기본 서버 Vault 모드: 이메일 없이 오직 userUuid + sessionToken으로만 취향 프로필 동기화
-    if (!sessionToken) return;
-    fetch('/api/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        action: 'sync',
-        userUuid: authUser.userUuid,
-        sessionToken,
-        state,
-      }),
-    }).catch(() => {});
-  }, [state, authUser, sessionToken, isHydrated]);
-
-  const loginWithEmail: PersonaContextValue['loginWithEmail'] = async ({
-    email,
-    password,
-    consentAgreed,
-    demographics,
-  }) => {
-    const nextState: PersonaState = demographics
-      ? {
-          ...state,
-          demographics: {
-            ...(state.demographics || {}),
-            ...demographics,
-          },
-        }
-      : state;
-
-    if (isSupabaseConfigured && supabase) {
-      // 먼저 로그인 시도 후 계정이 없으면 회원가입 진행
-      const signInRes = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (signInRes.error) {
-        if (!consentAgreed) {
-          return {
-            ok: false,
-            error:
-              '신규 가입 시 [필수] 개인정보 및 비식별 취향 데이터 수집·이용에 동의해 주세요.',
-          };
-        }
-        const signUpRes = await supabase.auth.signUp({ email, password });
-        if (signUpRes.error || !signUpRes.data.user) {
-          return {
-            ok: false,
-            error: signUpRes.error?.message || '회원가입에 실패했습니다.',
-          };
-        }
-        const uid = signUpRes.data.user.id;
-        const [local, domain] = email.split('@');
-        const masked = `${(local || 'u').slice(0, 2)}***@${domain || 'auth'}`;
-        setAuthUser({ userUuid: uid, maskedEmail: masked, provider: 'email' });
-        setState(nextState);
-        return { ok: true, isNewUser: true };
+        return;
       }
-
-      const uid = signInRes.data.user.id;
-      const [local, domain] = email.split('@');
-      const masked = `${(local || 'u').slice(0, 2)}***@${domain || 'auth'}`;
-      setAuthUser({ userUuid: uid, maskedEmail: masked, provider: 'email' });
-      const { data: row } = await supabase
-        .from('persona_profiles')
-        .select('state')
-        .eq('user_id', uid)
-        .single();
-      if (row?.state) {
-        setState(sanitizePersonaState(row.state as Partial<PersonaState>));
-      } else {
-        setState(nextState);
-      }
-      return { ok: true, isNewUser: false };
-    }
-
-    try {
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'auth',
-          provider: 'email',
-          email,
-          password,
-          consentAgreed,
-          state: nextState,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: data?.error || '로그인에 실패했습니다.',
-        };
-      }
-
-      const sessionObj = {
-        userUuid: data.userUuid,
-        maskedEmail: data.maskedEmail,
-        provider: 'email' as const,
-        sessionToken: data.sessionToken,
-      };
-      setAuthUser({
-        userUuid: sessionObj.userUuid,
-        maskedEmail: sessionObj.maskedEmail,
-        provider: 'email',
-      });
-      setSessionToken(sessionObj.sessionToken);
-      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj));
-
-      if (data?.state) {
-        setState(sanitizePersonaState(data.state));
-      } else {
-        setState(nextState);
-      }
-
-      return { ok: true, isNewUser: Boolean(data.isNewUser) };
-    } catch {
-      return { ok: false, error: '서버 연결 중 오류가 발생했습니다.' };
-    }
-  };
-
-  const loginWithGoogle: PersonaContextValue['loginWithGoogle'] = async ({
-    googleEmail,
-    consentAgreed,
-    demographics,
-  }) => {
-    const nextState: PersonaState = demographics
-      ? {
-          ...state,
-          demographics: {
-            ...(state.demographics || {}),
-            ...demographics,
-          },
-        }
-      : state;
-
-    if (isSupabaseConfigured && supabase) {
-      const { error } = await supabase.auth.signInWithOAuth({
-        provider: 'google',
-        options: {
-          redirectTo:
-            typeof window !== 'undefined' ? window.location.origin : undefined,
-        },
-      });
-      if (error) {
-        return { ok: false, error: error.message };
-      }
-      return { ok: true };
-    }
-
-    const emailToUse = (googleEmail || '').trim().toLowerCase();
-    if (!emailToUse || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailToUse)) {
-      return {
-        ok: false,
-        error: '연결할 Google 계정 이메일 주소를 입력해 주세요.',
-      };
-    }
-
-    try {
-      const res = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'auth',
-          provider: 'google',
-          email: emailToUse,
-          consentAgreed,
-          state: nextState,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        return {
-          ok: false,
-          error: data?.error || 'Google 로그인 처리에 실패했습니다.',
-        };
-      }
-
-      const sessionObj = {
-        userUuid: data.userUuid,
-        maskedEmail: data.maskedEmail,
-        provider: 'google' as const,
-        sessionToken: data.sessionToken,
-      };
-      setAuthUser({
-        userUuid: sessionObj.userUuid,
-        maskedEmail: sessionObj.maskedEmail,
-        provider: 'google',
-      });
-      setSessionToken(sessionObj.sessionToken);
-      localStorage.setItem(AUTH_SESSION_KEY, JSON.stringify(sessionObj));
-
-      if (data?.state) {
-        setState(sanitizePersonaState(data.state));
-      } else {
-        setState(nextState);
-      }
-
-      return { ok: true, isNewUser: Boolean(data.isNewUser) };
-    } catch {
-      return { ok: false, error: '서버 연결 중 오류가 발생했습니다.' };
-    }
-  };
-
-  const logoutToGuest = async () => {
-    if (isSupabaseConfigured && supabase) {
-      await supabase.auth.signOut().catch(() => {});
-    }
-    setAuthUser(null);
-    setSessionToken('');
-    try {
-      localStorage.removeItem(AUTH_SESSION_KEY);
-    } catch {}
-  };
-
-  const deleteAccountAndData: PersonaContextValue['deleteAccountAndData'] =
-    async () => {
-      if (!authUser) {
-        setState(BLANK_ROOM_STATE);
-        return { ok: true };
-      }
-
+      const user = session.user;
       try {
-        if (isSupabaseConfigured && supabase) {
-          await supabase
-            .from('persona_profiles')
-            .delete()
-            .eq('user_id', authUser.userUuid);
-          await supabase.auth.signOut();
-        } else if (sessionToken) {
-          const res = await fetch('/api/users', {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              userUuid: authUser.userUuid,
-              sessionToken,
-            }),
-          });
-          if (!res.ok) {
-            return { ok: false, error: '데이터 파기 요청에 실패했습니다.' };
-          }
+        const { data: row, error } = await sb.from('persona_profiles')
+          .select('*').eq('user_id', user.id).maybeSingle();
+        if (error) throw error;
+        if (!alive || id !== generation.current) return;
+        let agreedAt = row?.consent_agreed_at || user.user_metadata?.consent_agreed_at;
+        if (!agreedAt) {
+          try {
+            agreedAt = pendingAuthConsentAt(sessionStorage.getItem(CONSENT_KEY), CONSENT_VERSION) || undefined;
+          } catch { /* No valid pending consent. */ }
         }
-
-        localStorage.removeItem(`${STORAGE_KEY}_${authUser.userUuid}`);
-        localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(AUTH_SESSION_KEY);
-        setAuthUser(null);
-        setSessionToken('');
-        setState(BLANK_ROOM_STATE);
-        return { ok: true };
-      } catch {
-        return { ok: false, error: '삭제 중 오류가 발생했습니다.' };
+        if (!agreedAt) throw new Error('동의 기록을 확인할 수 없습니다. 로그아웃 후 동의하고 다시 로그인해 주세요.');
+        // OAuth accounts need a durable consent record even before their first
+        // response and after profile reset. This metadata is NOT authorization.
+        if (!user.user_metadata?.consent_agreed_at) {
+          const { error: consentError } = await sb.auth.updateUser({ data: {
+            consent_agreed_at: agreedAt, consent_version: CONSENT_VERSION,
+          } });
+          if (consentError) throw consentError;
+          if (!alive || id !== generation.current) return;
+        }
+        try { sessionStorage.removeItem(CONSENT_KEY); } catch { /* Optional storage. */ }
+        consent.current = agreedAt;
+        // Never silently migrate a shared browser's guest profile into an account.
+        const loaded = sanitizePersonaState(row?.state);
+        lastSaved.current = JSON.stringify(loaded);
+        owner.current = user.id;
+        revision.current = row?.revision || null;
+        if (CAS_ENABLED) {
+          try {
+            const draft = localStorage.getItem(draftKey(user.id));
+            if (draft && draft !== lastSaved.current) setRecoveryDraft(sanitizePersonaState(JSON.parse(draft)));
+            else if (draft) localStorage.removeItem(draftKey(user.id));
+          } catch { /* Recovery is best effort, never replaces the server profile. */ }
+        }
+        setState(loaded);
+        const [local, domain] = (user.email || 'user@auth').split('@');
+        setAuthUser({ userUuid: user.id, maskedEmail: `${local.slice(0, 2)}***@${domain}`, provider: user.app_metadata?.provider === 'google' ? 'google' : 'email' });
+        setIsHydrated(true);
+      } catch (error) {
+        if (!alive || id !== generation.current) return;
+        // Keep verified session identity visible so logout remains available.
+        const [local, domain] = (user.email || 'user@auth').split('@');
+        setAuthUser({ userUuid: user.id, maskedEmail: `${local.slice(0, 2)}***@${domain}`, provider: user.app_metadata?.provider === 'google' ? 'google' : 'email' });
+        setSyncError(error instanceof Error ? error.message : '프로필을 불러오지 못했습니다. 새로고침 후 다시 시도해 주세요.');
+        // Fail closed: no writes after failed profile loading.
+        setIsHydrated(false);
       }
     };
+    if (!sb) { void hydrate(null); return () => { alive = false; }; }
+    // The callback must remain synchronous: Supabase calls here can deadlock.
+    const { data: { subscription } } = sb.auth.onAuthStateChange((event, session) => {
+      if (event === 'USER_UPDATED' || event === 'TOKEN_REFRESHED' || (event === 'SIGNED_IN' && session?.user.id === owner.current)) return;
+      owner.current = null;
+      ++generation.current;
+      setRecoveryDraft(null); setSyncConflict(false); setSyncError(null);
+      setIsHydrated(false);
+      setAuthUser(null);
+      setState(DEFAULT_STATE);
+      setTimeout(() => { if (alive) void hydrate(session); }, 0);
+    });
+    return () => { alive = false; ++generation.current; subscription.unsubscribe(); };
+  }, [reloadToken]);
+
+  useEffect(() => {
+    if (!isHydrated || authUser || typeof window.addEventListener !== 'function') return;
+    const id = generation.current;
+    const onStorage = (event: StorageEvent) => {
+      if ((event.key !== STORAGE_KEY && event.key !== null) || id !== generation.current || owner.current || paused.current) return;
+      try {
+        if (event.storageArea && event.storageArea !== localStorage) return;
+        const next = readGuestRecord();
+        if (!applyGuestStorageUpdate(next) && !guestPending.current.length) {
+          guestRecord.current = next;
+          setState(next.state);
+        }
+      } catch { /* Keep in-memory progress when the browser denies storage. */ }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, [isHydrated, authUser]);
+
+  useEffect(() => {
+    if (!isHydrated || paused.current || !authUser) return;
+    const sb = supabase;
+    const uid = authUser.userUuid;
+    const serialized = JSON.stringify(state);
+    if (!sb || owner.current !== uid || serialized === lastSaved.current) return;
+    const id = generation.current;
+    const agreedAt = consent.current;
+    if (CAS_ENABLED) {
+      try { localStorage.setItem(draftKey(uid), serialized); } catch { /* Export remains available in memory. */ }
+    }
+    // Serialize writes so a slow earlier request cannot overwrite a newer state.
+    writes.current = writes.current.then(async () => {
+      if (id !== generation.current || owner.current !== uid) return;
+      if (CAS_ENABLED) {
+        if (blocked.current) return;
+        const write: ProfileWrite = { ownerId: uid!, expectedRevision: revision.current, writeId: crypto.randomUUID(), state: state as unknown as Record<string, unknown>, consentAgreedAt: agreedAt!, consentVersion: CONSENT_VERSION };
+        pendingWrite.current = { write, serialized };
+        const result = await saveProfileCAS((name, args) => sb.rpc(name, args), write);
+        if (id !== generation.current || owner.current !== uid) return;
+        if (result.status === 'saved') {
+          revision.current = result.revision; pendingWrite.current = null;
+          lastSaved.current = serialized; setSyncError(null);
+          try { if (localStorage.getItem(draftKey(uid)) === serialized) localStorage.removeItem(draftKey(uid)); } catch { /* Optional recovery cache. */ }
+        } else {
+          blocked.current = true; setSyncConflict(result.status === 'conflict');
+          setSyncError(result.status === 'conflict' ? '다른 기기에서 기록이 바뀌었어요. 덮어쓰지 않고 저장을 멈췄어요. 이 기기의 기록을 내려받은 뒤 서버 기록을 불러와 주세요.' : '서버 저장 실패: ' + result.message);
+        }
+        return;
+      }
+      const { error } = await sb.from('persona_profiles').upsert({
+        user_id: uid, state,
+        gender: state.demographics?.gender || 'unspecified',
+        age_group: state.demographics?.ageGroup || 'unspecified',
+        occupation: state.demographics?.occupation || 'unspecified',
+        completed_count: Object.keys(state.completedDomains).length,
+        consent_agreed_at: agreedAt, consent_version: CONSENT_VERSION,
+        updated_at: new Date().toISOString(),
+      });
+      if (id !== generation.current) return;
+      if (error) setSyncError('서버 저장 실패: ' + error.message);
+      else { lastSaved.current = serialized; setSyncError(null); }
+    }).catch(() => { setSyncError('서버 연결에 실패해 변경 내용을 저장하지 못했습니다.'); });
+  }, [state, authUser, isHydrated]);
+
+  const loginWithEmail: PersonaContextValue['loginWithEmail'] = async ({ email, password, consentAgreed, mode = 'signin' }) => {
+    if (!supabase) return { ok: false, error: '로그인 서비스가 아직 설정되지 않았습니다. 게스트 모드만 이용할 수 있습니다.' };
+    try {
+      if (mode === 'signup') {
+        if (!isEmailSignupEnabled()) return { ok: false, error: EMAIL_SIGNUP_PAUSED_MESSAGE };
+        if (!consentAgreed) return { ok: false, error: '신규 가입에는 개인정보 수집·이용 동의가 필요합니다.' };
+        const { data, error } = await supabase.auth.signUp({ email, password, options: {
+          emailRedirectTo: window.location.origin,
+          data: { consent_agreed_at: new Date().toISOString(), consent_version: CONSENT_VERSION },
+        } });
+        if (error) return { ok: false, error: error.message };
+        // A user without a session is NOT logged in (email verification enabled).
+        return { ok: true, isNewUser: true, needsEmailConfirmation: !data.session };
+      }
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      return error ? { ok: false, error: error.message } : { ok: true };
+    } catch { return { ok: false, error: '인증 서버에 연결하지 못했습니다.' }; }
+  };
+
+  const loginWithGoogle: PersonaContextValue['loginWithGoogle'] = async ({ consentAgreed }) => {
+    if (!supabase) return { ok: false, error: '로그인 서비스가 아직 설정되지 않았습니다.' };
+    if (!consentAgreed) return { ok: false, error: '개인정보 수집·이용에 동의해 주세요.' };
+    try {
+      sessionStorage.setItem(CONSENT_KEY, JSON.stringify({ version: CONSENT_VERSION, at: new Date().toISOString() }));
+      const { error } = await supabase.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: window.location.origin } });
+      if (error) { sessionStorage.removeItem(CONSENT_KEY); return { ok: false, error: error.message }; }
+      return { ok: true };
+    } catch { return { ok: false, error: 'Google 인증을 시작하지 못했습니다.' }; }
+  };
+
+  const logoutToGuest: PersonaContextValue['logoutToGuest'] = async () => {
+    const id = generation.current;
+    paused.current = true;
+    await writes.current;
+    try {
+      if (id !== generation.current) return { ok: false, error: '계정이 변경되어 로그아웃을 취소했습니다.' };
+      if (supabase) {
+        const { error } = await supabase.auth.signOut({ scope: 'local' });
+        if (error) return { ok: false, error: error.message };
+      }
+      ++generation.current;
+      owner.current = null;
+      setRecoveryDraft(null); setSyncConflict(false); setSyncError(null);
+      setAuthUser(null);
+      setState(loadGuest());
+      setIsHydrated(true);
+      return { ok: true };
+    } catch { return { ok: false, error: '로그아웃하지 못했습니다. 다시 시도해 주세요.' }; }
+    finally { paused.current = false; setState((previous) => ({ ...previous })); }
+  };
+
+  // This resets persona data only. Supabase Auth account deletion is an admin operation.
+  const deletePersonaData: PersonaContextValue['deletePersonaData'] = async () => {
+    const id = generation.current;
+    const uid = owner.current;
+    paused.current = true;
+    await writes.current;
+    try {
+      if (id !== generation.current || uid !== owner.current) return { ok: false, error: '계정이 변경되어 삭제를 취소했습니다.' };
+      if (authUser && supabase && CAS_ENABLED) {
+        if (blocked.current) return { ok: false, error: '저장 오류를 해결한 뒤 초기화해 주세요. 다른 기기 기록은 덮어쓰지 않습니다.' };
+        const write: ProfileWrite = { ownerId: uid!, expectedRevision: revision.current, writeId: crypto.randomUUID(), state: BLANK_ROOM_STATE as unknown as Record<string, unknown>, consentAgreedAt: consent.current!, consentVersion: CONSENT_VERSION };
+        const result = await saveProfileCAS((name, args) => supabase!.rpc(name, args), write);
+        if (id !== generation.current || uid !== owner.current) return { ok: false, error: '계정이 변경되어 초기화를 마무리하지 않았습니다.' };
+        if (result.status !== 'saved') {
+          pendingWrite.current = { write, serialized: JSON.stringify(BLANK_ROOM_STATE), reset: true };
+          blocked.current = true; setSyncConflict(result.status === 'conflict');
+          try { localStorage.setItem(draftKey(authUser.userUuid), JSON.stringify(state)); } catch { /* Keep in-memory state. */ }
+          const message = result.status === 'conflict' ? '다른 기기 기록이 바뀌었어요. 서버 기록을 먼저 불러와 주세요.' : '초기화 결과를 확인하지 못했어요. 다시 시도로 같은 요청의 결과를 확인해 주세요.';
+          setSyncError(message); return { ok: false, error: message };
+        }
+        revision.current = result.revision;
+        try { localStorage.removeItem(draftKey(authUser.userUuid)); } catch { /* Optional cache. */ }
+        setRecoveryDraft(null);
+      } else if (authUser && supabase) {
+        const { error } = await supabase.from('persona_profiles').delete().eq('user_id', authUser.userUuid);
+        if (error) return { ok: false, error: error.message };
+      } else {
+        await withGuestStorageLock(() => {
+          if (id !== generation.current || owner.current) return;
+          const reset = typeof globalThis.crypto?.randomUUID === 'function'
+            ? globalThis.crypto.randomUUID()
+            : `${Date.now()}-${Math.random()}`;
+          guestRecord.current = writeGuestRecord(BLANK_ROOM_STATE, reset);
+          guestPending.current = [];
+          setGuestSavePhase('idle');
+        });
+      }
+      if (id !== generation.current || uid !== owner.current) return { ok: false, error: '삭제 중 계정이 변경되었습니다. 현재 계정의 데이터는 유지됩니다.' };
+      lastSaved.current = JSON.stringify(BLANK_ROOM_STATE);
+      setState(BLANK_ROOM_STATE);
+      return { ok: true };
+    } catch { return { ok: false, error: '취향 데이터 삭제에 실패했습니다.' }; }
+    finally { paused.current = false; setState((previous) => ({ ...previous })); }
+  };
+
+  const retrySync = () => {
+    if (!isHydrated) { setReloadToken(v => v + 1); return; }
+    if (!authUser) { flushGuest(); return; }
+    if (!CAS_ENABLED) { setState(previous => ({ ...previous })); return; }
+    if (syncConflict || !supabase || !authUser) return;
+    const pending = pendingWrite.current;
+    if (!pending) { blocked.current = false; setState(previous => ({ ...previous })); return; }
+    const id = generation.current; const uid = authUser.userUuid;
+    writes.current = writes.current.then(async () => {
+      if (id !== generation.current || owner.current !== uid) return;
+      const result = await saveProfileCAS((name, args) => supabase!.rpc(name, args), pending.write);
+      if (id !== generation.current || owner.current !== uid) return;
+      if (result.status === 'saved') {
+        revision.current = result.revision; lastSaved.current = pending.serialized;
+        pendingWrite.current = null; blocked.current = false; setSyncError(null);
+        if (pending.reset) {
+          // Do not re-upload the pre-reset state after an ambiguous reset succeeds.
+          // Preserve any local edits made while its response was unknown as a recovery copy.
+          try { const raw = localStorage.getItem(draftKey(uid)); if (raw) setRecoveryDraft(sanitizePersonaState(JSON.parse(raw))); } catch { /* Optional cache. */ }
+          setState(BLANK_ROOM_STATE);
+        } else {
+          try { if (localStorage.getItem(draftKey(uid)) === pending.serialized) localStorage.removeItem(draftKey(uid)); } catch { /* Optional cache. */ }
+          setState(previous => ({ ...previous }));
+        }
+      } else {
+        setSyncConflict(result.status === 'conflict');
+        setSyncError(result.status === 'conflict' ? '다른 기기에서 기록이 바뀌었어요. 이 기기 기록을 내려받은 뒤 서버 기록을 불러와 주세요.' : '서버 저장 실패: ' + result.message);
+      }
+    });
+  };
+  const reloadServerProfile = async () => {
+    // Caller confirms replacement. Never auto-merge or discard local drafts.
+    await writes.current;
+    setReloadToken(v => v + 1);
+  };
+  const clearRecoveryDraft = () => {
+    if (authUser) { try { localStorage.removeItem(draftKey(authUser.userUuid)); } catch { return; } }
+    setRecoveryDraft(null);
+  };
 
   const updateDemographics = (patch: Partial<DemographicProfile>) => {
-    setState((prev) => ({
+    mutatePersona((prev) => ({
       ...prev,
       demographics: {
         ...(prev.demographics || {
@@ -666,13 +693,6 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       axisRawSums[ax.axisKey] = 0;
       axisWeightTotals[ax.axisKey] = 0;
     });
-
-    const nextL1 = { ...state.layer1Vector };
-    const nextL2 = {
-      ...state.layer2Vector,
-      domainConviction: { ...state.layer2Vector.domainConviction },
-    };
-    const nextL3 = { ...state.layer3Vector };
 
     const newTelemetry: ChoiceTelemetryEntry[] = [];
     let totalRt = 0;
@@ -697,40 +717,6 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       totalRt += ans.responseTimeMs;
       const qConviction = computeResponseConviction(ans.responseTimeMs);
 
-      const stepScale =
-        (0.75 / Math.max(3, domain.questions.length)) *
-        (0.5 + 0.5 * qConviction);
-
-      if (opt.layer3Weights) {
-        (Object.keys(opt.layer3Weights) as (keyof Layer3AestheticVector)[]).forEach(
-          (k) => {
-            const delta = opt.layer3Weights?.[k] ?? 0;
-            nextL3[k] = clampUnit(nextL3[k] + delta * stepScale);
-          }
-        );
-      }
-
-      if (opt.layer1Weights) {
-        (Object.keys(opt.layer1Weights) as (keyof Layer1CoreVector)[]).forEach(
-          (k) => {
-            const delta = opt.layer1Weights?.[k] ?? 0;
-            nextL1[k] = clampUnit(nextL1[k] + delta * stepScale);
-          }
-        );
-      }
-
-      if (opt.layer2Weights) {
-        (
-          Object.keys(opt.layer2Weights) as (keyof Omit<
-            Layer2BehavioralVector,
-            'domainConviction'
-          >)[]
-        ).forEach((k) => {
-          const delta = opt.layer2Weights?.[k] ?? 0;
-          nextL2[k] = clampUnit(nextL2[k] + delta * stepScale);
-        });
-      }
-
       newTelemetry.push({
         timestamp: new Date().toISOString(),
         domainId: domain.id,
@@ -750,7 +736,6 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
     const avgRt =
       answers.length > 0 ? Math.round(totalRt / answers.length) : 2000;
     const domainConvictionScore = computeResponseConviction(avgRt);
-    nextL2.domainConviction[domain.id] = domainConvictionScore;
 
     const matched = matchDomainPhenotype(domain, axisScores);
 
@@ -763,17 +748,16 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       completedAt: new Date().toISOString(),
     };
 
-    setState((prev) => ({
-      ...prev,
-      layer1Vector: nextL1,
-      layer2Vector: nextL2,
-      layer3Vector: nextL3,
-      completedDomains: {
-        ...prev.completedDomains,
-        [domain.id]: completedResult,
-      },
-      choiceTelemetryLog: [...prev.choiceTelemetryLog, ...newTelemetry],
-    }));
+    mutatePersona((prev) => {
+      const completedDomains = { ...prev.completedDomains, [domain.id]: completedResult };
+      const choiceTelemetryLog = [...prev.choiceTelemetryLog, ...newTelemetry];
+      return {
+        ...prev,
+        ...derivePersonaVectors(choiceTelemetryLog, completedDomains, prev.dailyShiftLog),
+        completedDomains,
+        choiceTelemetryLog,
+      };
+    });
 
     return completedResult;
   };
@@ -783,10 +767,13 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
     phase1Choice,
     phase1ResponseTimeMs,
     phase2ChoiceAfterSocialProof,
+    answeredAt,
   }) => {
     const didShift = phase1Choice !== phase2ChoiceAfterSocialProof;
+    const candidateDate = new Date(answeredAt ?? Date.now());
+    const timestamp = Number.isFinite(candidateDate.getTime()) ? candidateDate.toISOString() : new Date().toISOString();
     const entry: DailyShiftEntry = {
-      timestamp: new Date().toISOString(),
+      timestamp,
       pulseId,
       phase1Choice,
       phase1ResponseTimeMs,
@@ -794,18 +781,11 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
       didShift,
     };
 
-    setState((prev) => {
-      const conformityDelta = didShift ? 0.25 : -0.25;
-      return {
-        ...prev,
-        layer2Vector: {
-          ...prev.layer2Vector,
-          socialConformity: clampUnit(
-            prev.layer2Vector.socialConformity + conformityDelta
-          ),
-        },
-        dailyShiftLog: [...prev.dailyShiftLog, entry],
-      };
+    // A fictional situation supports reflection, not personality inference.
+    const day = koreanDay(timestamp);
+    mutatePersona((prev) => {
+      if (prev.dailyShiftLog.some(item => item.pulseId === pulseId && koreanDay(item.timestamp) === day)) return prev;
+      return { ...prev, dailyShiftLog: [...prev.dailyShiftLog, entry] };
     });
   };
 
@@ -818,7 +798,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         phenotypeId,
         reaction,
       };
-      setState((prev) => ({
+      mutatePersona((prev) => ({
         ...prev,
         curationFeedbackLog: [
           ...prev.curationFeedbackLog.filter(
@@ -857,11 +837,7 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         timestamp: now,
       })),
     };
-    setState(demoState);
-  };
-
-  const resetAllData = () => {
-    setState(BLANK_ROOM_STATE);
+    mutatePersona(previous => ({ ...demoState, demographics: previous.demographics ?? demoState.demographics }));
   };
 
   return (
@@ -870,17 +846,23 @@ export function PersonaProvider({ children }: { children: React.ReactNode }) {
         state,
         isHydrated,
         currentUserId,
+        syncError,
+        guestSavePhase,
+        retrySync,
+        reloadServerProfile,
+        syncConflict,
+        recoveryDraft,
+        clearRecoveryDraft,
         authUser,
         loginWithEmail,
         loginWithGoogle,
         logoutToGuest,
-        deleteAccountAndData,
+        deletePersonaData,
         updateDemographics,
         recordQuestionChoice,
         recordDailyPulseShift,
         recordCurationFeedback,
         applyAnchorPresetDemo,
-        resetAllData,
       }}
     >
       {children}

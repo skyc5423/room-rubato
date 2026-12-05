@@ -4,7 +4,10 @@ import React, { useEffect, useRef, useState } from 'react';
 import { ROOM_OBJECTS } from '@/lib/room-objects';
 import { CompletedDomainResult } from '@/lib/types';
 
+const quickRoomIds = new Set([1, 2, 5]);
+
 interface RoomCanvasProps {
+  ready: boolean;
   completedDomains: Record<number, CompletedDomainResult>;
   hoveredDomainId: number | null;
   activeDomainId: number | null;
@@ -14,6 +17,7 @@ interface RoomCanvasProps {
 }
 
 export function RoomCanvas({
+  ready,
   completedDomains,
   hoveredDomainId,
   activeDomainId,
@@ -66,6 +70,11 @@ export function RoomCanvas({
 
   const completedIds = Object.keys(completedDomains).map(Number);
   const allCompleted = completedIds.length >= 12;
+  const shouldRevealColor = completedIds.length > 0 || hoveredDomainId !== null || newlyBloomedDomainId !== null;
+  const [colorWasRequested, setColorWasRequested] = useState(false);
+  useEffect(() => {
+    if (shouldRevealColor) setColorWasRequested(true);
+  }, [shouldRevealColor]);
 
   const activeObj =
     activeDomainId !== null
@@ -99,7 +108,7 @@ export function RoomCanvas({
     >
       {/* Main Zoomable Illustrated Room Stage */}
       <div
-        className="w-full h-full transition-transform duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
+        className="room-camera w-full h-full transition-transform duration-[850ms] ease-[cubic-bezier(0.22,1,0.36,1)] will-change-transform"
         style={{
           transform: cameraTransform,
           transformOrigin: 'center center',
@@ -109,7 +118,7 @@ export function RoomCanvas({
           viewBox="0 0 1376 768"
           preserveAspectRatio="xMidYMid meet"
           className="w-full h-full block bg-[#FEF1D0]"
-          role="img"
+          role="group"
           aria-label="Room Rubato — 열두 개의 사물이 놓인 나의 방 일러스트레이션"
         >
           <defs>
@@ -204,7 +213,7 @@ export function RoomCanvas({
               LAYER 0: MASTER UNCOLORED SKETCHBOOK ROOM (room-sketch.jpg)
              ============================================================ */}
           <image
-            href="/artwork/room-sketch.jpg"
+            href="/artwork/room-sketch-display.jpg"
             x="0"
             y="0"
             width="1376"
@@ -214,14 +223,14 @@ export function RoomCanvas({
           {/* ============================================================
               LAYER 1: WATERCOLOR PAINTED ROOM REVEALED BY MASK (room-colored.jpg)
              ============================================================ */}
-          <image
+          {(shouldRevealColor || colorWasRequested) && <image
             href="/artwork/room-colored.jpg"
             x="0"
             y="0"
             width="1376"
             height="768"
             mask="url(#room-watercolor-mask)"
-          />
+          />}
 
           {/* ============================================================
               LAYER 2: AMBIENT SUNLIGHT, STEAM, & RESONANCE THREADS
@@ -333,13 +342,16 @@ export function RoomCanvas({
                 transform={`translate(${obj.x}, ${obj.y})`}
                 onMouseEnter={() => onHoverObject(obj.domainId)}
                 onMouseLeave={() => onHoverObject(null)}
-                onClick={() => onSelectObject(obj.domainId)}
-                className="cursor-pointer group"
+                onFocus={() => onHoverObject(obj.domainId)}
+                onBlur={() => onHoverObject(null)}
+                onClick={() => { if (ready) onSelectObject(obj.domainId); }}
+                data-requires-js className="max-sm:hidden group cursor-pointer"
                 role="button"
-                tabIndex={0}
-                aria-label={`${obj.objectName} (${obj.domainLabel})`}
+                aria-disabled={!ready}
+                tabIndex={ready ? 0 : -1}
+                aria-label={`${obj.shortObject} · ${obj.domainLabel}`}
                 onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
+                  if (ready && (e.key === 'Enter' || e.key === ' ')) {
                     e.preventDefault();
                     onSelectObject(obj.domainId);
                   }
@@ -471,6 +483,21 @@ export function RoomCanvas({
             );
           })}
         </svg>
+      </div>
+
+      {/* Enlarge a few deliberately spaced targets without crowding the small illustration. */}
+      <div data-requires-js aria-label="방에서 바로 열 수 있는 분야" role="group"
+        className="pointer-events-none absolute left-0 top-1/2 aspect-[1376/768] w-full -translate-y-1/2 sm:hidden">
+        {ROOM_OBJECTS.filter(obj => quickRoomIds.has(obj.domainId)).map(obj => {
+          const done = Boolean(completedDomains[obj.domainId]);
+          return <button key={obj.domainId} type="button" disabled={!ready}
+            onClick={() => onSelectObject(obj.domainId)}
+            aria-label={`${obj.shortObject} · ${obj.domainLabel}${done ? ' · 답변 완료' : ''}`}
+            style={{left:`clamp(18%, ${obj.x/1376*100}%, 82%)`,top:`${obj.y/768*100}%`}}
+            className={`pointer-events-auto absolute inline-flex min-h-[44px] min-w-[44px] -translate-x-1/2 -translate-y-1/2 items-center justify-center gap-1 whitespace-nowrap rounded-full border border-[#0042AF] px-2.5 text-xs font-semibold shadow-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 disabled:opacity-70 ${done?'bg-[#0042AF] text-white':'bg-[#FFFDF7] text-[#0042AF]'}`}>
+            {done && <span aria-hidden="true">✓</span>}{obj.domainLabel}
+          </button>;
+        })}
       </div>
 
       {/* Custom Tactile Magnetic Cursor Lens (Desktop) */}
